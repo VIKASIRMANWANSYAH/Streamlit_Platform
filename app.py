@@ -1429,326 +1429,438 @@ elif menu == "2. Proses Pemodelan":
 
 
 # ==============================================================================
-# MENU 3: SISTEM REKOMENDASI (PENGGUNA BARU & RESPONDEN DATASET)
+# MENU 3: SISTEM REKOMENDASI (KHUSUS PENGGUNA BARU)
 # ==============================================================================
 elif menu == "3. Sistem Rekomendasi":
     render_page_header(
         "Sistem Rekomendasi Platform Donasi Digital",
-        "Uji rekomendasi secara langsung untuk pengguna baru di luar dataset (cold-start maupun memiliki riwayat) serta inspeksi hasil rekomendasi responden dataset (R1–R306).",
+        "Lengkapi preferensi dan pengalaman Anda untuk memperoleh rekomendasi Top-3 platform donasi digital menggunakan metode Hybrid CBF & UBCF dengan Dynamic Weighting.",
     )
 
-    tab_baru, tab_dataset = st.tabs(
+    st.write(
+        "Silakan lengkapi formulir di bawah ini untuk mendapatkan rekomendasi **Top-3 platform donasi digital** "
+        "yang paling sesuai dengan preferensi dan pengalaman Anda."
+    )
+
+    st.subheader("A. Identitas Pengguna")
+    id_c1, id_c2, id_c3 = st.columns([1.4, 1.2, 1.0])
+    with id_c1:
+        nama_baru = st.text_input(
+            "Nama",
+            placeholder="Contoh: Ahmad Fauzi (opsional)",
+            key="input_nama_baru",
+        )
+    with id_c2:
+        hp_baru = st.text_input(
+            "Nomor HP (Opsional)",
+            placeholder="Contoh: 0812xxxxxxxx",
+            key="input_hp_baru",
+        )
+    with id_c3:
+        jk_baru = st.selectbox("Jenis Kelamin", options=OPSI_JK, index=0, key="input_jk_baru")
+
+    id_c4, id_c5 = st.columns(2)
+    with id_c4:
+        usia_baru = st.selectbox("Usia", options=OPSI_USIA, index=1, key="input_usia_baru")
+    with id_c5:
+        pekerjaan_baru = st.selectbox("Pekerjaan", options=OPSI_PEKERJAAN, index=1, key="input_kerja_baru")
+    st.caption(
+        "Catatan: Identitas hanya digunakan sebagai profil tampilan dan riwayat pencatatan — "
+        "tidak memengaruhi perhitungan skor CBF, UBCF, maupun Dynamic Weighting."
+    )
+
+    st.subheader("B. Preferensi Pengguna (19 Pernyataan Konstruk)")
+    st.info(
+        "**Petunjuk Pengisian Preferensi:**\n"
+        "1. Klik masing-masing kelompok konstruk di bawah ini (**PE, EE, SI, FC, dan TR**) untuk membuka seluruh pernyataannya.\n"
+        "2. Baca tiap pernyataan, lalu geser angka **1 hingga 5** sesuai tingkat persetujuan Anda:\n"
+        "   - **1 (Sangat Tidak Setuju):** pernyataan sama sekali tidak sesuai dengan kondisi atau pendapat Anda.\n"
+        "   - **2 (Tidak Setuju):** pernyataan kurang sesuai dengan kondisi atau pendapat Anda.\n"
+        "   - **3 (Netral):** ragu-ragu atau berada di tengah-tengah.\n"
+        "   - **4 (Setuju):** pernyataan sesuai dengan kondisi atau pendapat Anda.\n"
+        "   - **5 (Sangat Setuju):** pernyataan sangat sesuai dengan kondisi atau pendapat Anda.\n"
+        "3. Setelah seluruh konstruk diisi, lanjutkan ke bagian **C** lalu klik **Cari Rekomendasi Platform**."
+    )
+    jawaban_item = {}
+    jawaban_konstruk = {}
+    for k_code in KONSTRUK_ORDER:
+        with st.expander(KONSTRUK_NAMA[k_code], expanded=(k_code == "PE")):
+            nilai_items = []
+            for kode_item, teks_item in PERTANYAAN_KONSTRUK[k_code]:
+                val = st.slider(
+                    f"**{kode_item}** — {teks_item}",
+                    min_value=1,
+                    max_value=5,
+                    value=4,
+                    step=1,
+                    key=f"slider_{kode_item}",
+                )
+                jawaban_item[kode_item] = int(val)
+                nilai_items.append(val)
+            jawaban_konstruk[k_code] = float(np.mean(nilai_items))
+
+    st.subheader("C. Riwayat Pengalaman Platform")
+    platform_dipilih = st.multiselect(
+        "Pilih platform yang pernah Anda gunakan (maksimal 6 platform; kosongkan jika belum pernah):",
+        options=PLATFORMS,
+        default=[],
+        max_selections=6,
+        key="ms_platform_baru",
+    )
+
+    rating_input = {}
+    if platform_dipilih:
+        cols_r = st.columns(min(len(platform_dipilih), 3))
+        for idx_p, p in enumerate(platform_dipilih):
+            with cols_r[idx_p % 3]:
+                rating_input[p] = st.slider(
+                    f"Rating kepuasan **{p}** (1–5):",
+                    min_value=1,
+                    max_value=5,
+                    value=4,
+                    step=1,
+                    key=f"rate_{p}",
+                )
+
+    # Pratinjau singkat bobot dinamis yang akan aktif
+    n_u_preview = len(platform_dipilih)
+    a_prev, b_prev, ket_prev = tentukan_bobot(n_u_preview)
+    st.caption(
+        f"Pratinjau Bobot Dinamis: `n_u = {n_u_preview}` → **α (CBF) = {a_prev:.2f}**, "
+        f"**β (UBCF) = {b_prev:.2f}** (*{ket_prev}*)."
+    )
+
+    simpan_ke_riwayat = st.checkbox(
+        "Simpan hasil input & rekomendasi ke daftar riwayat pengguna baru",
+        value=True,
+        key="chk_simpan_riwayat",
+    )
+
+    col_btn1, col_btn2 = st.columns([1.2, 2.8])
+    with col_btn1:
+        klik_cari = st.button("Cari Rekomendasi Platform", type="primary", width="stretch")
+
+    if klik_cari:
+        st.session_state["show_rec_baru"] = True
+        st.session_state["just_saved_msg"] = None
+
+        df_hasil_now, n_u_now, alpha_now, beta_now, ket_now, jml_tetangga_now = rekomendasi_pengguna_baru(
+            profil_baru=jawaban_konstruk,
+            rating_baru=rating_input,
+            platform_profiles=data["platform_profiles"],
+            data_latih=data["data_latih"],
+        )
+
+        if simpan_ke_riwayat and df_hasil_now is not None and not df_hasil_now.empty:
+            top3_names = list(df_hasil_now["Platform"].head(3))
+            rating_str = (
+                ", ".join([f"{p}={rating_input[p]}" for p in PLATFORMS if p in rating_input])
+                if rating_input
+                else "Belum pernah (Cold-Start)"
+            )
+            record = {
+                "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "Nama": nama_baru.strip() if nama_baru.strip() else "Anonim",
+                "Nomor HP": hp_baru.strip() if hp_baru.strip() else "—",
+                "Jenis Kelamin": jk_baru,
+                "Usia": usia_baru,
+                "Pekerjaan": pekerjaan_baru,
+                **jawaban_item,
+                "PE": round(jawaban_konstruk["PE"], 4),
+                "EE": round(jawaban_konstruk["EE"], 4),
+                "SI": round(jawaban_konstruk["SI"], 4),
+                "FC": round(jawaban_konstruk["FC"], 4),
+                "TR": round(jawaban_konstruk["TR"], 4),
+                "n_u": n_u_now,
+                "Platform & Rating": rating_str,
+                "Bobot CBF (α)": alpha_now,
+                "Bobot UBCF (β)": beta_now,
+                "Top-1": top3_names[0] if len(top3_names) > 0 else "—",
+                "Top-2": top3_names[1] if len(top3_names) > 1 else "—",
+                "Top-3": top3_names[2] if len(top3_names) > 2 else "—",
+                "Skor Hybrid Top-1": round(float(df_hasil_now.iloc[0]["Skor Hybrid"]), 4),
+            }
+            df_saved = simpan_riwayat_pengguna_baru(record)
+            st.session_state["just_saved_msg"] = (
+                f"Data dan hasil rekomendasi atas nama **{record['Nama']}** berhasil disimpan ke "
+                f"riwayat pengguna baru (total **{len(df_saved)}** data tersimpan)."
+            )
+
+    if st.session_state.get("show_rec_baru", False):
+        st.markdown("---")
+        nama_tampil = nama_baru.strip() if nama_baru.strip() else "Pengguna Baru"
+        st.subheader(f"Hasil Rekomendasi untuk {nama_tampil}")
+        st.caption(f"Profil Identitas: **{jk_baru}** | Usia **{usia_baru}** | Pekerjaan **{pekerjaan_baru}**")
+
+        if st.session_state.get("just_saved_msg"):
+            st.success(st.session_state["just_saved_msg"])
+
+        p_cols = st.columns(5)
+        for idx_k, k_code in enumerate(KONSTRUK_ORDER):
+            p_cols[idx_k].metric(f"Rata-rata {k_code}", f"{jawaban_konstruk[k_code]:.2f}")
+
+        df_hasil, n_u, alpha, beta, ket_bobot, jml_tetangga = rekomendasi_pengguna_baru(
+            profil_baru=jawaban_konstruk,
+            rating_baru=rating_input,
+            platform_profiles=data["platform_profiles"],
+            data_latih=data["data_latih"],
+        )
+
+        st.info(
+            f"**Bobot Dinamis Aktif:** Jumlah platform dinilai `n_u = {n_u}` → "
+            f"**Bobot CBF (α) = {alpha:.2f}** | **Bobot UBCF (β) = {beta:.2f}** — *{ket_bobot}*."
+            + (f" Ditemukan **{jml_tetangga}** pengguna mirip (|I_uv| ≥ 2) di data latih." if n_u >= 2 else "")
+        )
+
+        if df_hasil is None or df_hasil.empty:
+            st.warning("Seluruh 7 platform kandidat sudah pernah Anda nilai, sehingga tidak ada kandidat baru untuk direkomendasikan.")
+        else:
+            top3 = df_hasil.head(3)
+            st.markdown("### Rekomendasi Utama (Top-3 Platform)")
+            card_cols = st.columns(len(top3))
+            medals = ["Peringkat 1", "Peringkat 2", "Peringkat 3"]
+            rank_cls = ["rank-1", "rank-2", "rank-3"]
+
+            for idx_c, (_, row_r) in enumerate(top3.iterrows()):
+                p_name = row_r["Platform"]
+                pct = max(0.0, min(100.0, float(row_r["Skor Hybrid"]) * 100.0))
+                with card_cols[idx_c]:
+                    st.markdown(
+                        f"""
+                        <div class="rec-card {rank_cls[idx_c]}">
+                            <div class="rec-card-top">
+                                <span class="rec-rank-pill">{medals[idx_c]}</span>
+                                <span class="rec-cat">{row_r['Kategori']}</span>
+                            </div>
+                            <div class="rec-title">{p_name}</div>
+                            <div class="rec-desc">{PLATFORM_INFO[p_name]['deskripsi']}</div>
+                            <div class="rec-score-row">
+                                <span>Skor Hybrid</span>
+                                <span class="rec-score-val">{row_r['Skor Hybrid']:.4f}</span>
+                            </div>
+                            <div class="rec-bar-bg">
+                                <div class="rec-bar-fill" style="width: {pct:.1f}%;"></div>
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+            st.markdown("")
+            st.markdown("### Rincian Perhitungan Seluruh Platform Kandidat")
+            st.dataframe(
+                df_hasil.drop(columns=["Kategori"]).style.format(
+                    {
+                        "Skor CBF (Cosine)": "{:.5f}",
+                        "Skor CBF (Norm)": "{:.4f}",
+                        "Skor UBCF (Prediksi)": "{:.2f}",
+                        "Skor UBCF (Norm)": "{:.4f}",
+                        "Skor Hybrid": "{:.4f}",
+                    }
+                ),
+                width="stretch",
+                hide_index=True,
+            )
+
+    # Tampilkan riwayat pengguna baru yang tersimpan
+    st.markdown("---")
+    with st.expander("Riwayat Input & Rekomendasi Pengguna Baru", expanded=False):
+        df_riwayat = load_riwayat_pengguna_baru()
+        if df_riwayat.empty:
+            st.caption("Belum ada riwayat pengguna baru yang tersimpan. Klik **Cari Rekomendasi Platform** untuk menyimpan entri pertama.")
+        else:
+            st.caption(f"Tersimpan **{len(df_riwayat)}** data riwayat pengguna baru.")
+            cols_ringkas = [
+                c
+                for c in [
+                    "Timestamp",
+                    "Nama",
+                    "Jenis Kelamin",
+                    "Usia",
+                    "Pekerjaan",
+                    "n_u",
+                    "Platform & Rating",
+                    "Top-1",
+                    "Top-2",
+                    "Top-3",
+                    "Skor Hybrid Top-1",
+                ]
+                if c in df_riwayat.columns
+            ]
+            df_riw_show = df_riwayat[cols_ringkas].copy()
+            for col in df_riw_show.select_dtypes(include="object").columns:
+                df_riw_show[col] = df_riw_show[col].astype(str)
+            df_riw_show.insert(0, "No", range(1, len(df_riw_show) + 1))
+            st.dataframe(df_riw_show, width="stretch", hide_index=True)
+
+            opsi_hapus = [
+                f"No {i + 1} — {df_riwayat.iloc[i].get('Timestamp', '')} | {df_riwayat.iloc[i].get('Nama', 'Anonim')}"
+                for i in range(len(df_riwayat))
+            ]
+            pilih_hapus = st.multiselect(
+                "Pilih baris riwayat yang ingin dihapus:",
+                options=opsi_hapus,
+                default=[],
+                key="ms_hapus_riwayat",
+            )
+
+            col_act1, col_act2, col_act3 = st.columns([1.3, 1.2, 1.2])
+            with col_act1:
+                st.download_button(
+                    label="Unduh Riwayat_Pengguna_Baru.xlsx",
+                    data=dataframe_to_excel_bytes(df_riwayat),
+                    file_name="Riwayat_Pengguna_Baru.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    width="stretch",
+                )
+            with col_act2:
+                if st.button(
+                    "Hapus Data Terpilih",
+                    disabled=(len(pilih_hapus) == 0),
+                    key="btn_hapus_terpilih",
+                    width="stretch",
+                ):
+                    idx_to_drop = [opsi_hapus.index(lbl) for lbl in pilih_hapus]
+                    df_sisa = df_riwayat.drop(index=idx_to_drop).reset_index(drop=True)
+                    if df_sisa.empty and os.path.exists(PATH_RIWAYAT_BARU):
+                        os.remove(PATH_RIWAYAT_BARU)
+                    else:
+                        df_sisa.to_excel(PATH_RIWAYAT_BARU, index=False)
+                    st.session_state["just_saved_msg"] = None
+                    st.rerun()
+            with col_act3:
+                if st.button("Hapus Semua Riwayat", key="btn_hapus_semua", width="stretch"):
+                    if os.path.exists(PATH_RIWAYAT_BARU):
+                        os.remove(PATH_RIWAYAT_BARU)
+                    st.session_state["just_saved_msg"] = None
+                    st.rerun()
+
+
+# ==============================================================================
+# MENU 4: EVALUASI MODEL (PERBANDINGAN 3 SKENARIO & UJI RESPONDEN DATASET)
+# ==============================================================================
+elif menu == "4. Evaluasi Model":
+    render_page_header(
+        "Evaluasi Model — Perbandingan 3 Skenario",
+        f"Evaluasi skema Leave-One-Out pada {len(data['data_uji'])} pengguna uji menggunakan metrik Precision@3 dan NDCG@3 serta inspeksi hasil responden dataset (R1–R306).",
+    )
+
+    tab_eval, tab_dataset = st.tabs(
         [
-            "Pengguna Baru (Di Luar Dataset)",
+            "Perbandingan 3 Skenario",
             "Uji Responden Dataset (R1–R306)",
         ]
     )
 
-    # --------------------------------------------------------------------------
-    # TAB A: PENGGUNA BARU DI LUAR DATASET
-    # --------------------------------------------------------------------------
-    with tab_baru:
-        st.write(
-            "Silakan lengkapi formulir di bawah ini untuk mendapatkan rekomendasi **Top-3 platform donasi digital** "
-            "yang paling sesuai dengan preferensi dan pengalaman Anda."
-        )
+    with tab_eval:
+        e1 = data["eval_cbf"]
+        e2 = data["eval_ubcf"]
+        e3 = data["eval_hybrid"]
 
-        st.subheader("A. Identitas Pengguna")
-        id_c1, id_c2, id_c3 = st.columns([1.4, 1.2, 1.0])
-        with id_c1:
-            nama_baru = st.text_input(
-                "Nama",
-                placeholder="Contoh: Ahmad Fauzi (opsional)",
-                key="input_nama_baru",
+        col_e1, col_e2, col_e3 = st.columns(3)
+        with col_e1:
+            st.markdown("#### Skenario 1 — CBF")
+            st.caption("Baseline Preferensi Pengguna")
+            st.metric("Masuk Top-3", f"{e1['hits']} / {e1['n_uji']} ({e1['hit_rate']:.2f}%)")
+            st.metric("Precision@3", f"{e1['precision_at_3']:.4f}")
+            st.metric("NDCG@3", f"{e1['ndcg_at_3']:.4f}")
+
+        with col_e2:
+            st.markdown("#### Skenario 2 — UBCF")
+            st.caption("Baseline Pola Rating Pengguna")
+            st.metric("Masuk Top-3", f"{e2['hits']} / {e2['n_uji']} ({e2['hit_rate']:.2f}%)")
+            st.metric("Precision@3", f"{e2['precision_at_3']:.4f}")
+            st.metric("NDCG@3", f"{e2['ndcg_at_3']:.4f}")
+
+        with col_e3:
+            st.markdown("#### Skenario 3 — Hybrid")
+            st.caption("Dynamic-Weight Hybrid")
+            st.metric(
+                "Masuk Top-3",
+                f"{e3['hits']} / {e3['n_uji']} ({e3['hit_rate']:.2f}%)",
+                delta=f"{e3['hits'] - e2['hits']:+d} vs UBCF",
             )
-        with id_c2:
-            hp_baru = st.text_input(
-                "Nomor HP (Opsional)",
-                placeholder="Contoh: 0812xxxxxxxx",
-                key="input_hp_baru",
+            st.metric(
+                "Precision@3",
+                f"{e3['precision_at_3']:.4f}",
+                delta=f"{e3['precision_at_3'] - e2['precision_at_3']:+.4f} vs UBCF",
             )
-        with id_c3:
-            jk_baru = st.selectbox("Jenis Kelamin", options=OPSI_JK, index=0, key="input_jk_baru")
-
-        id_c4, id_c5 = st.columns(2)
-        with id_c4:
-            usia_baru = st.selectbox("Usia", options=OPSI_USIA, index=1, key="input_usia_baru")
-        with id_c5:
-            pekerjaan_baru = st.selectbox("Pekerjaan", options=OPSI_PEKERJAAN, index=1, key="input_kerja_baru")
-        st.caption(
-            "Catatan: Identitas hanya digunakan sebagai profil tampilan dan riwayat pencatatan — "
-            "tidak memengaruhi perhitungan skor CBF, UBCF, maupun Dynamic Weighting."
-        )
-
-        st.subheader("B. Preferensi Pengguna (19 Pernyataan Konstruk)")
-        st.info(
-            "**Petunjuk Pengisian Preferensi:**\n"
-            "1. Klik masing-masing kelompok konstruk di bawah ini (**PE, EE, SI, FC, dan TR**) untuk membuka seluruh pernyataannya.\n"
-            "2. Baca tiap pernyataan, lalu geser angka **1 hingga 5** sesuai tingkat persetujuan Anda:\n"
-            "   - **1 (Sangat Tidak Setuju):** pernyataan sama sekali tidak sesuai dengan kondisi atau pendapat Anda.\n"
-            "   - **2 (Tidak Setuju):** pernyataan kurang sesuai dengan kondisi atau pendapat Anda.\n"
-            "   - **3 (Netral):** ragu-ragu atau berada di tengah-tengah.\n"
-            "   - **4 (Setuju):** pernyataan sesuai dengan kondisi atau pendapat Anda.\n"
-            "   - **5 (Sangat Setuju):** pernyataan sangat sesuai dengan kondisi atau pendapat Anda.\n"
-            "3. Setelah seluruh konstruk diisi, lanjutkan ke bagian **C** lalu klik **Cari Rekomendasi Platform**."
-        )
-        jawaban_item = {}
-        jawaban_konstruk = {}
-        for k_code in KONSTRUK_ORDER:
-            with st.expander(KONSTRUK_NAMA[k_code], expanded=(k_code == "PE")):
-                nilai_items = []
-                for kode_item, teks_item in PERTANYAAN_KONSTRUK[k_code]:
-                    val = st.slider(
-                        f"**{kode_item}** — {teks_item}",
-                        min_value=1,
-                        max_value=5,
-                        value=4,
-                        step=1,
-                        key=f"slider_{kode_item}",
-                    )
-                    jawaban_item[kode_item] = int(val)
-                    nilai_items.append(val)
-                jawaban_konstruk[k_code] = float(np.mean(nilai_items))
-
-        st.subheader("C. Riwayat Pengalaman Platform")
-        platform_dipilih = st.multiselect(
-            "Pilih platform yang pernah Anda gunakan (maksimal 6 platform; kosongkan jika belum pernah):",
-            options=PLATFORMS,
-            default=[],
-            max_selections=6,
-            key="ms_platform_baru",
-        )
-
-        rating_input = {}
-        if platform_dipilih:
-            cols_r = st.columns(min(len(platform_dipilih), 3))
-            for idx_p, p in enumerate(platform_dipilih):
-                with cols_r[idx_p % 3]:
-                    rating_input[p] = st.slider(
-                        f"Rating kepuasan **{p}** (1–5):",
-                        min_value=1,
-                        max_value=5,
-                        value=4,
-                        step=1,
-                        key=f"rate_{p}",
-                    )
-
-        # Pratinjau singkat bobot dinamis yang akan aktif
-        n_u_preview = len(platform_dipilih)
-        a_prev, b_prev, ket_prev = tentukan_bobot(n_u_preview)
-        st.caption(
-            f"Pratinjau Bobot Dinamis: `n_u = {n_u_preview}` → **α (CBF) = {a_prev:.2f}**, "
-            f"**β (UBCF) = {b_prev:.2f}** (*{ket_prev}*)."
-        )
-
-        simpan_ke_riwayat = st.checkbox(
-            "Simpan hasil input & rekomendasi ke daftar riwayat pengguna baru",
-            value=True,
-            key="chk_simpan_riwayat",
-        )
-
-        col_btn1, col_btn2 = st.columns([1.2, 2.8])
-        with col_btn1:
-            klik_cari = st.button("Cari Rekomendasi Platform", type="primary", width="stretch")
-
-        if klik_cari:
-            st.session_state["show_rec_baru"] = True
-            st.session_state["just_saved_msg"] = None
-
-            df_hasil_now, n_u_now, alpha_now, beta_now, ket_now, jml_tetangga_now = rekomendasi_pengguna_baru(
-                profil_baru=jawaban_konstruk,
-                rating_baru=rating_input,
-                platform_profiles=data["platform_profiles"],
-                data_latih=data["data_latih"],
+            st.metric(
+                "NDCG@3",
+                f"{e3['ndcg_at_3']:.4f}",
+                delta=f"{e3['ndcg_at_3'] - e1['ndcg_at_3']:+.4f} vs CBF",
             )
 
-            if simpan_ke_riwayat and df_hasil_now is not None and not df_hasil_now.empty:
-                top3_names = list(df_hasil_now["Platform"].head(3))
-                rating_str = (
-                    ", ".join([f"{p}={rating_input[p]}" for p in PLATFORMS if p in rating_input])
-                    if rating_input
-                    else "Belum pernah (Cold-Start)"
-                )
-                record = {
-                    "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    "Nama": nama_baru.strip() if nama_baru.strip() else "Anonim",
-                    "Nomor HP": hp_baru.strip() if hp_baru.strip() else "—",
-                    "Jenis Kelamin": jk_baru,
-                    "Usia": usia_baru,
-                    "Pekerjaan": pekerjaan_baru,
-                    **jawaban_item,
-                    "PE": round(jawaban_konstruk["PE"], 4),
-                    "EE": round(jawaban_konstruk["EE"], 4),
-                    "SI": round(jawaban_konstruk["SI"], 4),
-                    "FC": round(jawaban_konstruk["FC"], 4),
-                    "TR": round(jawaban_konstruk["TR"], 4),
-                    "n_u": n_u_now,
-                    "Platform & Rating": rating_str,
-                    "Bobot CBF (α)": alpha_now,
-                    "Bobot UBCF (β)": beta_now,
-                    "Top-1": top3_names[0] if len(top3_names) > 0 else "—",
-                    "Top-2": top3_names[1] if len(top3_names) > 1 else "—",
-                    "Top-3": top3_names[2] if len(top3_names) > 2 else "—",
-                    "Skor Hybrid Top-1": round(float(df_hasil_now.iloc[0]["Skor Hybrid"]), 4),
-                }
-                df_saved = simpan_riwayat_pengguna_baru(record)
-                st.session_state["just_saved_msg"] = (
-                    f"Data dan hasil rekomendasi atas nama **{record['Nama']}** berhasil disimpan ke "
-                    f"riwayat pengguna baru (total **{len(df_saved)}** data tersimpan)."
-                )
-
-        if st.session_state.get("show_rec_baru", False):
-            st.markdown("---")
-            nama_tampil = nama_baru.strip() if nama_baru.strip() else "Pengguna Baru"
-            st.subheader(f"Hasil Rekomendasi untuk {nama_tampil}")
-            st.caption(f"Profil Identitas: **{jk_baru}** | Usia **{usia_baru}** | Pekerjaan **{pekerjaan_baru}**")
-
-            if st.session_state.get("just_saved_msg"):
-                st.success(st.session_state["just_saved_msg"])
-
-            p_cols = st.columns(5)
-            for idx_k, k_code in enumerate(KONSTRUK_ORDER):
-                p_cols[idx_k].metric(f"Rata-rata {k_code}", f"{jawaban_konstruk[k_code]:.2f}")
-
-            df_hasil, n_u, alpha, beta, ket_bobot, jml_tetangga = rekomendasi_pengguna_baru(
-                profil_baru=jawaban_konstruk,
-                rating_baru=rating_input,
-                platform_profiles=data["platform_profiles"],
-                data_latih=data["data_latih"],
-            )
-
-            st.info(
-                f"**Bobot Dinamis Aktif:** Jumlah platform dinilai `n_u = {n_u}` → "
-                f"**Bobot CBF (α) = {alpha:.2f}** | **Bobot UBCF (β) = {beta:.2f}** — *{ket_bobot}*."
-                + (f" Ditemukan **{jml_tetangga}** pengguna mirip (|I_uv| ≥ 2) di data latih." if n_u >= 2 else "")
-            )
-
-            if df_hasil is None or df_hasil.empty:
-                st.warning("Seluruh 7 platform kandidat sudah pernah Anda nilai, sehingga tidak ada kandidat baru untuk direkomendasikan.")
-            else:
-                top3 = df_hasil.head(3)
-                st.markdown("### Rekomendasi Utama (Top-3 Platform)")
-                card_cols = st.columns(len(top3))
-                medals = ["Peringkat 1", "Peringkat 2", "Peringkat 3"]
-                rank_cls = ["rank-1", "rank-2", "rank-3"]
-
-                for idx_c, (_, row_r) in enumerate(top3.iterrows()):
-                    p_name = row_r["Platform"]
-                    pct = max(0.0, min(100.0, float(row_r["Skor Hybrid"]) * 100.0))
-                    with card_cols[idx_c]:
-                        st.markdown(
-                            f"""
-                            <div class="rec-card {rank_cls[idx_c]}">
-                                <div class="rec-card-top">
-                                    <span class="rec-rank-pill">{medals[idx_c]}</span>
-                                    <span class="rec-cat">{row_r['Kategori']}</span>
-                                </div>
-                                <div class="rec-title">{p_name}</div>
-                                <div class="rec-desc">{PLATFORM_INFO[p_name]['deskripsi']}</div>
-                                <div class="rec-score-row">
-                                    <span>Skor Hybrid</span>
-                                    <span class="rec-score-val">{row_r['Skor Hybrid']:.4f}</span>
-                                </div>
-                                <div class="rec-bar-bg">
-                                    <div class="rec-bar-fill" style="width: {pct:.1f}%;"></div>
-                                </div>
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
-
-                st.markdown("")
-                st.markdown("### Rincian Perhitungan Seluruh Platform Kandidat")
-                st.dataframe(
-                    df_hasil.drop(columns=["Kategori"]).style.format(
-                        {
-                            "Skor CBF (Cosine)": "{:.5f}",
-                            "Skor CBF (Norm)": "{:.4f}",
-                            "Skor UBCF (Prediksi)": "{:.2f}",
-                            "Skor UBCF (Norm)": "{:.4f}",
-                            "Skor Hybrid": "{:.4f}",
-                        }
-                    ),
-                    width="stretch",
-                    hide_index=True,
-                )
-
-        # Tampilkan riwayat pengguna baru yang tersimpan
         st.markdown("---")
-        with st.expander("Riwayat Input & Rekomendasi Pengguna Baru", expanded=False):
-            df_riwayat = load_riwayat_pengguna_baru()
-            if df_riwayat.empty:
-                st.caption("Belum ada riwayat pengguna baru yang tersimpan. Klik **Cari Rekomendasi Platform** untuk menyimpan entri pertama.")
-            else:
-                st.caption(f"Tersimpan **{len(df_riwayat)}** data riwayat pengguna baru.")
-                cols_ringkas = [
-                    c
-                    for c in [
-                        "Timestamp",
-                        "Nama",
-                        "Jenis Kelamin",
-                        "Usia",
-                        "Pekerjaan",
-                        "n_u",
-                        "Platform & Rating",
-                        "Top-1",
-                        "Top-2",
-                        "Top-3",
-                        "Skor Hybrid Top-1",
-                    ]
-                    if c in df_riwayat.columns
-                ]
-                df_riw_show = df_riwayat[cols_ringkas].copy()
-                for col in df_riw_show.select_dtypes(include="object").columns:
-                    df_riw_show[col] = df_riw_show[col].astype(str)
-                df_riw_show.insert(0, "No", range(1, len(df_riw_show) + 1))
-                st.dataframe(df_riw_show, width="stretch", hide_index=True)
+        df_perbandingan = pd.DataFrame(
+            {
+                "Skenario": [
+                    "Skenario 1 (CBF)",
+                    "Skenario 2 (UBCF)",
+                    "Skenario 3 (Dynamic-Weight Hybrid)",
+                ],
+                "Jumlah Tepat Top-3": [e1["hits"], e2["hits"], e3["hits"]],
+                "Hit Rate@3 (%)": [e1["hit_rate"], e2["hit_rate"], e3["hit_rate"]],
+                "Precision@3": [e1["precision_at_3"], e2["precision_at_3"], e3["precision_at_3"]],
+                "NDCG@3": [e1["ndcg_at_3"], e2["ndcg_at_3"], e3["ndcg_at_3"]],
+            }
+        )
 
-                opsi_hapus = [
-                    f"No {i + 1} — {df_riwayat.iloc[i].get('Timestamp', '')} | {df_riwayat.iloc[i].get('Nama', 'Anonim')}"
-                    for i in range(len(df_riwayat))
-                ]
-                pilih_hapus = st.multiselect(
-                    "Pilih baris riwayat yang ingin dihapus:",
-                    options=opsi_hapus,
-                    default=[],
-                    key="ms_hapus_riwayat",
-                )
+        col_tbl, col_chart = st.columns([1.05, 1.25])
+        with col_tbl:
+            st.subheader("Tabel Perbandingan 3 Skenario")
+            st.dataframe(
+                df_perbandingan.style.format(
+                    {
+                        "Hit Rate@3 (%)": "{:.2f}%",
+                        "Precision@3": "{:.4f}",
+                        "NDCG@3": "{:.4f}",
+                    }
+                ),
+                width="stretch",
+                hide_index=True,
+            )
+            st.info(
+                "**Ringkasan Temuan:** Skenario 3 (*Dynamic-Weight Hybrid*) memperoleh **NDCG@3 tertinggi (0,4406)** "
+                "dibandingkan CBF (0,4333) dan UBCF (0,4253), menunjukkan kualitas urutan peringkat yang paling baik. "
+                "Pada skema *Leave-One-Out* (1 item relevan per pengguna uji), batas maksimum teoritis Precision@3 adalah 1/3 (0,3333)."
+            )
 
-                col_act1, col_act2, col_act3 = st.columns([1.3, 1.2, 1.2])
-                with col_act1:
-                    st.download_button(
-                        label="Unduh Riwayat_Pengguna_Baru.xlsx",
-                        data=dataframe_to_excel_bytes(df_riwayat),
-                        file_name="Riwayat_Pengguna_Baru.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        width="stretch",
-                    )
-                with col_act2:
-                    if st.button(
-                        "Hapus Data Terpilih",
-                        disabled=(len(pilih_hapus) == 0),
-                        key="btn_hapus_terpilih",
-                        width="stretch",
-                    ):
-                        idx_to_drop = [opsi_hapus.index(lbl) for lbl in pilih_hapus]
-                        df_sisa = df_riwayat.drop(index=idx_to_drop).reset_index(drop=True)
-                        if df_sisa.empty and os.path.exists(PATH_RIWAYAT_BARU):
-                            os.remove(PATH_RIWAYAT_BARU)
-                        else:
-                            df_sisa.to_excel(PATH_RIWAYAT_BARU, index=False)
-                        st.session_state["just_saved_msg"] = None
-                        st.rerun()
-                with col_act3:
-                    if st.button("Hapus Semua Riwayat", key="btn_hapus_semua", width="stretch"):
-                        if os.path.exists(PATH_RIWAYAT_BARU):
-                            os.remove(PATH_RIWAYAT_BARU)
-                        st.session_state["just_saved_msg"] = None
-                        st.rerun()
+        with col_chart:
+            st.subheader("Grafik Perbandingan Precision@3 dan NDCG@3")
+            fig, ax = plt.subplots(figsize=(6.8, 4.0), dpi=150)
+            x = np.arange(len(df_perbandingan))
+            width = 0.34
+            b1 = ax.bar(x - width / 2, df_perbandingan["Precision@3"], width, label="Precision@3", color="#1E40AF")
+            b2 = ax.bar(x + width / 2, df_perbandingan["NDCG@3"], width, label="NDCG@3", color="#60A5FA")
+            ax.bar_label(b1, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
+            ax.bar_label(b2, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
+            ax.set_xticks(x)
+            ax.set_xticklabels(["Skenario 1\n(CBF)", "Skenario 2\n(UBCF)", "Skenario 3\n(Dynamic-Weight Hybrid)"])
+            ax.set_ylabel("Nilai Metrik", fontsize=9.5, color="#334155")
+            ax.set_ylim(0, max(df_perbandingan["NDCG@3"].max(), 0.5) * 1.22)
+            ax.legend(frameon=True, facecolor="#FFFFFF", edgecolor="#E2E8F0")
+            style_axis(ax)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
 
-    # --------------------------------------------------------------------------
-    # TAB B: UJI RESPONDEN DARI DATASET
-    # --------------------------------------------------------------------------
+        st.subheader("Rincian Hasil Evaluasi per Pengguna Uji")
+        pilih_sken = st.selectbox(
+            "Tampilkan rincian pengguna uji untuk:",
+            ["Skenario 3 (Dynamic-Weight Hybrid)", "Skenario 2 (UBCF)", "Skenario 1 (CBF)"],
+        )
+        detail_map = {
+            "Skenario 1 (CBF)": e1["detail"],
+            "Skenario 2 (UBCF)": e2["detail"],
+            "Skenario 3 (Dynamic-Weight Hybrid)": e3["detail"],
+        }
+        st.dataframe(
+            detail_map[pilih_sken].style.format({"Precision@3": "{:.4f}", "NDCG@3": "{:.4f}"}),
+            width="stretch",
+            hide_index=True,
+        )
+
     with tab_dataset:
         st.write(
             "Pilih salah satu ID responden (**R1–R306**) dari dataset survei untuk melihat profil 5 konstruk, "
@@ -1817,7 +1929,6 @@ elif menu == "3. Sistem Rekomendasi":
         )
         st.dataframe(comp_df, width="stretch", hide_index=True)
 
-        # Kecocokan dengan Data Uji untuk ketiga skenario
         if item_u is not None:
             st.markdown("**Kecocokan Rekomendasi Top-3 dengan Data Uji**")
             match_rows = []
@@ -1877,121 +1988,3 @@ elif menu == "3. Sistem Rekomendasi":
             width="stretch",
             hide_index=True,
         )
-
-
-# ==============================================================================
-# MENU 4: EVALUASI MODEL (PERBANDINGAN 3 SKENARIO)
-# ==============================================================================
-elif menu == "4. Evaluasi Model":
-    render_page_header(
-        "Evaluasi Model — Perbandingan 3 Skenario",
-        f"Evaluasi skema Leave-One-Out pada {len(data['data_uji'])} pengguna uji menggunakan metrik Precision@3 dan NDCG@3 untuk Skenario 1 (CBF), Skenario 2 (UBCF), dan Skenario 3 (Dynamic-Weight Hybrid).",
-    )
-
-    e1 = data["eval_cbf"]
-    e2 = data["eval_ubcf"]
-    e3 = data["eval_hybrid"]
-
-    col_e1, col_e2, col_e3 = st.columns(3)
-    with col_e1:
-        st.markdown("#### Skenario 1 — CBF")
-        st.caption("Baseline Preferensi Pengguna")
-        st.metric("Masuk Top-3", f"{e1['hits']} / {e1['n_uji']} ({e1['hit_rate']:.2f}%)")
-        st.metric("Precision@3", f"{e1['precision_at_3']:.4f}")
-        st.metric("NDCG@3", f"{e1['ndcg_at_3']:.4f}")
-
-    with col_e2:
-        st.markdown("#### Skenario 2 — UBCF")
-        st.caption("Baseline Pola Rating Pengguna")
-        st.metric("Masuk Top-3", f"{e2['hits']} / {e2['n_uji']} ({e2['hit_rate']:.2f}%)")
-        st.metric("Precision@3", f"{e2['precision_at_3']:.4f}")
-        st.metric("NDCG@3", f"{e2['ndcg_at_3']:.4f}")
-
-    with col_e3:
-        st.markdown("#### Skenario 3 — Hybrid")
-        st.caption("Dynamic-Weight Hybrid")
-        st.metric(
-            "Masuk Top-3",
-            f"{e3['hits']} / {e3['n_uji']} ({e3['hit_rate']:.2f}%)",
-            delta=f"{e3['hits'] - e2['hits']:+d} vs UBCF",
-        )
-        st.metric(
-            "Precision@3",
-            f"{e3['precision_at_3']:.4f}",
-            delta=f"{e3['precision_at_3'] - e2['precision_at_3']:+.4f} vs UBCF",
-        )
-        st.metric(
-            "NDCG@3",
-            f"{e3['ndcg_at_3']:.4f}",
-            delta=f"{e3['ndcg_at_3'] - e1['ndcg_at_3']:+.4f} vs CBF",
-        )
-
-    st.markdown("---")
-    df_perbandingan = pd.DataFrame(
-        {
-            "Skenario": [
-                "Skenario 1 (CBF)",
-                "Skenario 2 (UBCF)",
-                "Skenario 3 (Dynamic-Weight Hybrid)",
-            ],
-            "Jumlah Tepat Top-3": [e1["hits"], e2["hits"], e3["hits"]],
-            "Hit Rate@3 (%)": [e1["hit_rate"], e2["hit_rate"], e3["hit_rate"]],
-            "Precision@3": [e1["precision_at_3"], e2["precision_at_3"], e3["precision_at_3"]],
-            "NDCG@3": [e1["ndcg_at_3"], e2["ndcg_at_3"], e3["ndcg_at_3"]],
-        }
-    )
-
-    col_tbl, col_chart = st.columns([1.05, 1.25])
-    with col_tbl:
-        st.subheader("Tabel Perbandingan 3 Skenario")
-        st.dataframe(
-            df_perbandingan.style.format(
-                {
-                    "Hit Rate@3 (%)": "{:.2f}%",
-                    "Precision@3": "{:.4f}",
-                    "NDCG@3": "{:.4f}",
-                }
-            ),
-            width="stretch",
-            hide_index=True,
-        )
-        st.info(
-            "**Ringkasan Temuan:** Skenario 3 (*Dynamic-Weight Hybrid*) memperoleh **NDCG@3 tertinggi (0,4406)** "
-            "dibandingkan CBF (0,4333) dan UBCF (0,4253), menunjukkan kualitas urutan peringkat yang paling baik. "
-            "Pada skema *Leave-One-Out* (1 item relevan per pengguna uji), batas maksimum teoritis Precision@3 adalah 1/3 (0,3333)."
-        )
-
-    with col_chart:
-        st.subheader("Grafik Perbandingan Precision@3 dan NDCG@3")
-        fig, ax = plt.subplots(figsize=(6.8, 4.0), dpi=150)
-        x = np.arange(len(df_perbandingan))
-        width = 0.34
-        b1 = ax.bar(x - width / 2, df_perbandingan["Precision@3"], width, label="Precision@3", color="#1E40AF")
-        b2 = ax.bar(x + width / 2, df_perbandingan["NDCG@3"], width, label="NDCG@3", color="#60A5FA")
-        ax.bar_label(b1, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
-        ax.bar_label(b2, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
-        ax.set_xticks(x)
-        ax.set_xticklabels(["Skenario 1\n(CBF)", "Skenario 2\n(UBCF)", "Skenario 3\n(Dynamic-Weight Hybrid)"])
-        ax.set_ylabel("Nilai Metrik", fontsize=9.5, color="#334155")
-        ax.set_ylim(0, max(df_perbandingan["NDCG@3"].max(), 0.5) * 1.22)
-        ax.legend(frameon=True, facecolor="#FFFFFF", edgecolor="#E2E8F0")
-        style_axis(ax)
-        fig.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
-
-    st.subheader("Rincian Hasil Evaluasi per Pengguna Uji")
-    pilih_sken = st.selectbox(
-        "Tampilkan rincian pengguna uji untuk:",
-        ["Skenario 3 (Dynamic-Weight Hybrid)", "Skenario 2 (UBCF)", "Skenario 1 (CBF)"],
-    )
-    detail_map = {
-        "Skenario 1 (CBF)": e1["detail"],
-        "Skenario 2 (UBCF)": e2["detail"],
-        "Skenario 3 (Dynamic-Weight Hybrid)": e3["detail"],
-    }
-    st.dataframe(
-        detail_map[pilih_sken].style.format({"Precision@3": "{:.4f}", "NDCG@3": "{:.4f}"}),
-        width="stretch",
-        hide_index=True,
-    )
