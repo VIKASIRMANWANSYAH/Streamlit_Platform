@@ -1,0 +1,1912 @@
+import base64
+from collections import deque
+import io
+import os
+from datetime import datetime
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from PIL import Image
+import streamlit as st
+
+# ==============================================================================
+# KONFIGURASI HALAMAN & GAYA UI
+# ==============================================================================
+def _load_favicon_utm():
+    """Memuat Logo UTM dengan latar putih luar transparan sebagai ikon tab browser."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Logo Utm.png")
+    if not os.path.exists(path):
+        return None
+    im = Image.open(path).convert("RGBA")
+    arr = np.array(im)
+    h, w, _ = arr.shape
+    is_white = (arr[:, :, 0] > 240) & (arr[:, :, 1] > 240) & (arr[:, :, 2] > 240)
+    visited = np.zeros((h, w), dtype=bool)
+    q = deque()
+    for x in range(w):
+        if is_white[0, x]:
+            q.append((0, x))
+            visited[0, x] = True
+        if is_white[h - 1, x]:
+            q.append((h - 1, x))
+            visited[h - 1, x] = True
+    for y in range(h):
+        if is_white[y, 0]:
+            q.append((y, 0))
+            visited[y, 0] = True
+        if is_white[y, w - 1]:
+            q.append((y, w - 1))
+            visited[y, w - 1] = True
+    while q:
+        cy, cx = q.popleft()
+        arr[cy, cx, 3] = 0
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ny, nx = cy + dy, cx + dx
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_white[ny, nx]:
+                visited[ny, nx] = True
+                q.append((ny, nx))
+    ys, xs = np.where(arr[:, :, 3] > 10)
+    if len(xs) > 0 and len(ys) > 0:
+        im = Image.fromarray(arr[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1])
+    return im
+
+
+st.set_page_config(
+    page_title="Sistem Rekomendasi Platform Donasi Digital",
+    page_icon=_load_favicon_utm(),
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+CUSTOM_CSS = """
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    }
+
+    /* Latar utama bersih & aman dari tumpang tindih header Streamlit */
+    [data-testid="stAppViewContainer"] {
+        background-color: #F6F9FC;
+    }
+    [data-testid="stHeader"] {
+        background-color: transparent;
+    }
+    [data-testid="stAppDeployButton"] {
+        display: none !important;
+    }
+    .block-container {
+        padding-top: 3.2rem !important;
+        padding-bottom: 2.8rem !important;
+        padding-left: 2.5rem !important;
+        padding-right: 2.5rem !important;
+        max-width: 1260px;
+    }
+
+    /* =========================================================================
+       SIDEBAR PUTIH ELEGAN (MENU AKTIF / DIKLIK BERWARNA BIRU)
+       ========================================================================= */
+    [data-testid="stSidebar"] {
+        background-color: #FFFFFF;
+        border-right: 1px solid #E2E8F0;
+    }
+    [data-testid="stSidebarHeader"] {
+        height: 2.2rem !important;
+        padding: 0.45rem 0.75rem 0 0.75rem !important;
+        margin-bottom: 0 !important;
+    }
+    [data-testid="stSidebarUserContent"] {
+        padding-top: 0.2rem !important;
+        padding-bottom: 0.8rem !important;
+    }
+    [data-testid="stSidebar"] hr {
+        border-color: #E2E8F0;
+        margin: 0.65rem 0;
+    }
+    .sidebar-brand {
+        padding: 0.1rem 0.1rem 0.7rem 0.1rem;
+        margin-bottom: 0.45rem;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    .sidebar-brand-eyebrow {
+        display: inline-block;
+        font-size: 0.67rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #1D4ED8;
+        background-color: #EFF6FF;
+        border: 1px solid #DBEAFE;
+        padding: 0.16rem 0.5rem;
+        border-radius: 999px;
+        margin-bottom: 0.45rem;
+    }
+    .sidebar-brand-title {
+        font-size: 1.1rem;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        color: #0F172A;
+        line-height: 1.28;
+        margin-bottom: 0.25rem;
+    }
+    .sidebar-brand-sub {
+        font-size: 0.77rem;
+        color: #64748B;
+        line-height: 1.45;
+    }
+
+    /* Radio navigasi bergaya tombol menu modern: putih saat normal, biru saat diklik */
+    [data-testid="stSidebar"] [data-testid="stRadio"] > label {
+        font-size: 0.71rem !important;
+        font-weight: 700 !important;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: #94A3B8 !important;
+        margin-bottom: 0.45rem;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] {
+        gap: 0.25rem;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label {
+        background-color: #FFFFFF;
+        border: 1px solid transparent;
+        padding: 0.46rem 0.8rem;
+        border-radius: 9px;
+        transition: all 0.16s ease;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {
+        display: none;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label p {
+        color: #334155 !important;
+        font-size: 0.87rem !important;
+        font-weight: 600 !important;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover {
+        background-color: #EFF6FF;
+        border-color: #DBEAFE;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover p {
+        color: #1D4ED8 !important;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+        background-color: #1D4ED8 !important;
+        border-color: #1D4ED8 !important;
+        box-shadow: 0 3px 10px rgba(29, 78, 216, 0.22);
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+    }
+
+    /* Ringkasan basis data di sidebar */
+    .sidebar-stat {
+        background-color: #F8FAFF;
+        border: 1px solid #DBEAFE;
+        border-radius: 11px;
+        padding: 0.72rem 0.9rem;
+        font-size: 0.81rem;
+    }
+    .sidebar-stat-head {
+        font-size: 0.71rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #1D4ED8;
+        padding-bottom: 0.4rem;
+        margin-bottom: 0.35rem;
+        border-bottom: 1px solid #DBEAFE;
+    }
+    .sidebar-stat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.18rem 0;
+        color: #475569;
+    }
+    .sidebar-stat-val {
+        font-weight: 700;
+        color: #1E3A8A;
+        background-color: #EFF6FF;
+        padding: 0.08rem 0.48rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+    }
+
+    /* =========================================================================
+       TOP BAR & HEADER HALAMAN (LOGO LOGO DI KANAN ATAS, BERSIH & ELEGAN)
+       ========================================================================= */
+    .top-brand-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+        padding-bottom: 0.95rem;
+        margin-bottom: 1.3rem;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    .top-brand-crumb {
+        font-size: 1.28rem;
+        font-weight: 800;
+        color: #1D4ED8;
+        letter-spacing: -0.015em;
+        line-height: 1.25;
+    }
+    .top-brand-sub {
+        font-size: 0.92rem;
+        color: #475569;
+        margin-top: 0.22rem;
+    }
+    .top-brand-logo {
+        flex-shrink: 0;
+    }
+    .top-brand-logo img {
+        height: 48px;
+        width: auto;
+        object-fit: contain;
+        display: block;
+    }
+
+    .page-title-block {
+        margin-bottom: 1.35rem;
+    }
+    .page-title-block h1 {
+        font-size: 1.72rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.025em !important;
+        color: #0F172A !important;
+        margin: 0 0 0.35rem 0 !important;
+        line-height: 1.24 !important;
+    }
+    .page-title-block p {
+        font-size: 0.92rem !important;
+        color: #475569 !important;
+        margin: 0 !important;
+        line-height: 1.58 !important;
+        max-width: 860px;
+    }
+
+    /* =========================================================================
+       KARTU METRIK KPI (PUTIH BERSIH, HALUS & TERSTRUKTUR)
+       ========================================================================= */
+    [data-testid="stMetric"] {
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 1.05rem 1.2rem;
+        min-height: 124px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    [data-testid="stMetric"]:hover {
+        border-color: #BFDBFE;
+        box-shadow: 0 4px 12px rgba(29, 78, 216, 0.07);
+    }
+    [data-testid="stMetricLabel"] {
+        font-size: 0.8rem !important;
+        font-weight: 600 !important;
+        color: #64748B !important;
+    }
+    [data-testid="stMetricValue"] {
+        font-size: 1.62rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.02em !important;
+        color: #1E3A8A !important;
+    }
+
+    /* =========================================================================
+       TABS UNDERLINE MODERN
+       ========================================================================= */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 1.5rem;
+        border-bottom: 1px solid #CBD5E1;
+        background-color: transparent;
+        margin-bottom: 0.5rem;
+    }
+    .stTabs [data-baseweb="tab"] {
+        background-color: transparent !important;
+        border: none !important;
+        border-bottom: 2.5px solid transparent !important;
+        border-radius: 0 !important;
+        padding: 0.6rem 0.15rem !important;
+        font-size: 0.9rem !important;
+        font-weight: 600 !important;
+        color: #64748B !important;
+    }
+    .stTabs [data-baseweb="tab"]:hover {
+        color: #1D4ED8 !important;
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: transparent !important;
+        border-bottom: 2.5px solid #1D4ED8 !important;
+        color: #1D4ED8 !important;
+        font-weight: 700 !important;
+    }
+
+    /* =========================================================================
+       TOMBOL, EXPANDER, & TABEL
+       ========================================================================= */
+    .stButton > button[kind="primary"] {
+        background-color: #1D4ED8 !important;
+        border: 1px solid #1D4ED8 !important;
+        border-radius: 9px !important;
+        font-weight: 700 !important;
+        padding: 0.55rem 1.2rem !important;
+        box-shadow: 0 2px 8px rgba(29, 78, 216, 0.24) !important;
+        transition: all 0.15s ease !important;
+    }
+    .stButton > button[kind="primary"]:hover {
+        background-color: #1E40AF !important;
+        border-color: #1E40AF !important;
+        box-shadow: 0 4px 12px rgba(29, 78, 216, 0.30) !important;
+    }
+    [data-testid="stExpander"] {
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 11px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+    [data-testid="stDataFrame"] {
+        border: 1.5px solid #BFDBFE !important;
+        border-radius: 10px !important;
+        box-shadow: 0 2px 8px rgba(30, 58, 138, 0.06) !important;
+        overflow: hidden;
+        background-color: #FFFFFF;
+    }
+
+    /* =========================================================================
+       KARTU REKOMENDASI TOP-3
+       ========================================================================= */
+    .rec-card {
+        border: 1px solid #E2E8F0;
+        border-top: 4px solid #1D4ED8;
+        border-radius: 12px;
+        padding: 1.2rem 1.25rem;
+        background-color: #FFFFFF;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+        height: 100%;
+    }
+    .rec-card.rank-1 {
+        border-top-color: #1E40AF;
+        box-shadow: 0 6px 18px rgba(29, 78, 216, 0.10);
+    }
+    .rec-card.rank-2 {
+        border-top-color: #3B82F6;
+    }
+    .rec-card.rank-3 {
+        border-top-color: #93C5FD;
+    }
+    .rec-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.65rem;
+    }
+    .rec-rank-pill {
+        display: inline-block;
+        font-size: 0.73rem;
+        font-weight: 700;
+        padding: 0.22rem 0.62rem;
+        border-radius: 999px;
+        background-color: #1D4ED8;
+        color: #FFFFFF;
+    }
+    .rec-card.rank-2 .rec-rank-pill,
+    .rec-card.rank-3 .rec-rank-pill {
+        background-color: #EFF6FF;
+        color: #1D4ED8;
+        border: 1px solid #DBEAFE;
+    }
+    .rec-cat {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #475569;
+        background-color: #F1F5F9;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+    }
+    .rec-title {
+        font-size: 1.26rem;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        color: #0F172A;
+        margin: 0.1rem 0 0.45rem 0;
+    }
+    .rec-desc {
+        font-size: 0.84rem;
+        color: #475569;
+        line-height: 1.55;
+        margin-bottom: 1rem;
+        min-height: 3.9rem;
+    }
+    .rec-score-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #64748B;
+        margin-bottom: 0.38rem;
+    }
+    .rec-score-val {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: #1D4ED8;
+    }
+    .rec-bar-bg {
+        width: 100%;
+        height: 7px;
+        background-color: #E2E8F0;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+    .rec-bar-fill {
+        height: 100%;
+        background-color: #1D4ED8;
+        border-radius: 999px;
+    }
+
+    h2, h3 {
+        color: #0F172A !important;
+        letter-spacing: -0.015em !important;
+    }
+</style>
+"""
+st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PATH_RIWAYAT_BARU = os.path.join(BASE_DIR, "Riwayat_Pengguna_Baru.xlsx")
+
+OPSI_JK = ["Laki-laki", "Perempuan"]
+OPSI_USIA = ["< 17 tahun", "17 – 27 tahun", "28 – 38 tahun", "> 38 tahun"]
+OPSI_PEKERJAAN = [
+    "Pelajar",
+    "Mahasiswa/i",
+    "Karyawan Swasta",
+    "Wiraswasta",
+    "Pegawai Negeri",
+    "Lainnya",
+]
+
+
+def load_riwayat_pengguna_baru() -> pd.DataFrame:
+    if os.path.exists(PATH_RIWAYAT_BARU):
+        try:
+            return pd.read_excel(PATH_RIWAYAT_BARU)
+        except Exception:
+            return pd.DataFrame()
+    return pd.DataFrame()
+
+
+def simpan_riwayat_pengguna_baru(record: dict) -> pd.DataFrame:
+    df_existing = load_riwayat_pengguna_baru()
+    df_new = pd.DataFrame([record])
+    df_all = pd.concat([df_existing, df_new], ignore_index=True) if not df_existing.empty else df_new
+    df_all.to_excel(PATH_RIWAYAT_BARU, index=False)
+    return df_all
+
+
+def dataframe_to_excel_bytes(df: pd.DataFrame) -> bytes:
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        df.to_excel(writer, index=False, sheet_name="Riwayat Pengguna Baru")
+    return buf.getvalue()
+
+PLATFORMS = [
+    "KitaBisa",
+    "AyoBantu",
+    "BenihBaik",
+    "BAZNAS",
+    "Lazismu",
+    "Dompet Dhuafa",
+    "LMI",
+]
+
+PLATFORM_INFO = {
+    "KitaBisa": {
+        "kategori": "Crowdfunding",
+        "deskripsi": "Platform galang dana dan donasi sosial digital berbasis crowdfunding yang luas digunakan masyarakat Indonesia.",
+    },
+    "AyoBantu": {
+        "kategori": "Crowdfunding",
+        "deskripsi": "Platform crowdfunding untuk berbagai kampanye kemanusiaan, pendidikan, kesehatan, dan bantuan sosial.",
+    },
+    "BenihBaik": {
+        "kategori": "Crowdfunding",
+        "deskripsi": "Platform crowdfunding sosial yang berfokus pada transparansi penyaluran donasi dan kolaborasi program kemanusiaan.",
+    },
+    "BAZNAS": {
+        "kategori": "Lembaga Zakat",
+        "deskripsi": "Badan Amil Zakat Nasional sebagai lembaga resmi pengelola zakat, infak, dan sedekah (ZIS) nasional.",
+    },
+    "Lazismu": {
+        "kategori": "Lembaga Zakat",
+        "deskripsi": "Lembaga Amil Zakat Infaq dan Shadaqah Muhammadiyah dengan program pemberdayaan sosial dan kemanusiaan.",
+    },
+    "Dompet Dhuafa": {
+        "kategori": "Lembaga Zakat",
+        "deskripsi": "Lembaga filantropi Islam yang mengelola dana ZISWAF untuk program kesehatan, pendidikan, dan pemberdayaan dhuafa.",
+    },
+    "LMI": {
+        "kategori": "Lembaga Zakat",
+        "deskripsi": "Lembaga Manajemen Infaq yang menyalurkan dana zakat, infak, dan sedekah untuk pemberdayaan umat.",
+    },
+}
+
+KONSTRUK_COLS = {
+    "PE": ["PE1", "PE2", "PE3", "PE4"],
+    "EE": ["EE1", "EE2", "EE3", "EE4"],
+    "SI": ["SI1", "SI2", "SI3"],
+    "FC": ["FC1", "FC2", "FC3", "FC4"],
+    "TR": ["TR1", "TR2", "TR3", "TR4"],
+}
+
+KONSTRUK_ORDER = ["PE", "EE", "SI", "FC", "TR"]
+
+KONSTRUK_NAMA = {
+    "PE": "Performance Expectancy (PE) — Manfaat Penggunaan",
+    "EE": "Effort Expectancy (EE) — Kemudahan Penggunaan",
+    "SI": "Social Influence (SI) — Pengaruh Sosial",
+    "FC": "Facilitating Conditions (FC) — Kondisi Pendukung",
+    "TR": "Trust (TR) — Kepercayaan",
+}
+
+# 19 Pernyataan Preferensi Pengguna sesuai Tabel 3.3 Bab III
+PERTANYAAN_KONSTRUK = {
+    "PE": [
+        ("PE1", "Menggunakan platform donasi digital membantu saya menyalurkan bantuan atau donasi dengan lebih cepat."),
+        ("PE2", "Platform donasi digital membuat proses berdonasi lebih praktis dibandingkan hanya menggunakan cara konvensional."),
+        ("PE3", "Platform donasi digital membantu saya menemukan program donasi yang sesuai dengan tujuan atau kepedulian saya."),
+        ("PE4", "Menggunakan platform donasi digital meningkatkan efektivitas saya dalam menyalurkan donasi."),
+    ],
+    "EE": [
+        ("EE1", "Saya merasa mudah mempelajari cara menggunakan platform donasi digital."),
+        ("EE2", "Tampilan dan langkah-langkah pada platform donasi digital mudah saya pahami."),
+        ("EE3", "Saya merasa mudah menemukan informasi program, nominal, dan cara pembayaran pada platform donasi digital."),
+        ("EE4", "Secara umum, saya menilai platform donasi digital mudah digunakan."),
+    ],
+    "SI": [
+        ("SI1", "Orang-orang terdekat saya mendukung penggunaan platform donasi digital."),
+        ("SI2", "Rekomendasi keluarga, teman, atau komunitas memengaruhi ketertarikan saya untuk menggunakan donasi digital."),
+        ("SI3", "Anjuran atau contoh dari tokoh agama, lembaga sosial, atau pihak yang saya percaya meningkatkan keyakinan saya untuk berdonasi secara digital."),
+    ],
+    "FC": [
+        ("FC1", "Saya memiliki perangkat dan akses internet yang memadai untuk menggunakan platform donasi digital."),
+        ("FC2", "Saya memiliki metode pembayaran yang dapat digunakan untuk berdonasi secara digital, misalnya mobile banking, dompet digital, QRIS, atau transfer bank."),
+        ("FC3", "Saya memiliki pengetahuan yang cukup untuk menyelesaikan proses donasi digital."),
+        ("FC4", "Apabila mengalami kesulitan, saya dapat memperoleh panduan atau bantuan untuk menggunakan platform donasi digital."),
+    ],
+    "TR": [
+        ("TR1", "Saya percaya platform donasi digital yang saya pilih dikelola oleh pihak yang berintegritas."),
+        ("TR2", "Saya percaya platform donasi digital yang saya pilih memiliki kemampuan untuk mengelola donasi secara profesional."),
+        ("TR3", "Saya percaya platform donasi digital yang saya pilih berupaya melindungi keamanan data dan transaksi donatur."),
+        ("TR4", "Saya percaya dana yang disalurkan melalui platform donasi digital yang saya pilih dikelola sesuai informasi program yang disampaikan."),
+    ],
+}
+
+
+# ==============================================================================
+# HELPER LOGO & VISUALISASI
+# ==============================================================================
+@st.cache_data(show_spinner=False)
+def load_logo_b64(filename: str, trim_white: bool = True) -> str:
+    """Memuat file logo PNG sebagai base64 dengan latar putih luar transparan dan crop rapat."""
+    path = os.path.join(BASE_DIR, filename)
+    if not os.path.exists(path):
+        return ""
+    im = Image.open(path).convert("RGBA")
+    if trim_white:
+        arr = np.array(im)
+        h, w, _ = arr.shape
+        is_white = (arr[:, :, 0] > 240) & (arr[:, :, 1] > 240) & (arr[:, :, 2] > 240)
+        visited = np.zeros((h, w), dtype=bool)
+        q = deque()
+        for x in range(w):
+            if is_white[0, x]:
+                q.append((0, x))
+                visited[0, x] = True
+            if is_white[h - 1, x]:
+                q.append((h - 1, x))
+                visited[h - 1, x] = True
+        for y in range(h):
+            if is_white[y, 0]:
+                q.append((y, 0))
+                visited[y, 0] = True
+            if is_white[y, w - 1]:
+                q.append((y, w - 1))
+                visited[y, w - 1] = True
+        while q:
+            cy, cx = q.popleft()
+            arr[cy, cx, 3] = 0
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                ny, nx = cy + dy, cx + dx
+                if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_white[ny, nx]:
+                    visited[ny, nx] = True
+                    q.append((ny, nx))
+        ys, xs = np.where(arr[:, :, 3] > 10)
+        if len(xs) > 0 and len(ys) > 0:
+            im = Image.fromarray(arr[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1])
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+LOGO_BANNER_B64 = load_logo_b64("LOGO LOGO.png", trim_white=True)
+
+
+def render_page_header(title: str, subtitle: str):
+    logo_html = (
+        f'<div class="top-brand-logo"><img src="data:image/png;base64,{LOGO_BANNER_B64}" alt="Logo Institusi" /></div>'
+        if LOGO_BANNER_B64
+        else ""
+    )
+    st.markdown(
+        f"""
+        <div class="top-brand-bar">
+            <div>
+                <div class="top-brand-crumb">Sistem Rekomendasi Platform Donasi Digital</div>
+                <div class="top-brand-sub">Metode Hybrid CBF &amp; UBCF dengan Dynamic Weighting — Studi Kasus Masyarakat Madura</div>
+            </div>
+            {logo_html}
+        </div>
+        <div class="page-title-block">
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def style_matrix_table(df: pd.DataFrame, fmt: str = "{:.0f}"):
+    """Memformat matriks agar nilai terisi tampil kontras (biru) dan nilai kosong tampil '—' (bukan None)."""
+    df_str = df.map(lambda v: "—" if pd.isna(v) else fmt.format(v))
+
+    def _cell_style(val):
+        if val == "—":
+            return "background-color: #FFFFFF; color: #94A3B8;"
+        return "background-color: #EFF6FF; color: #1E3A8A; font-weight: 700;"
+
+    return df_str.style.map(_cell_style)
+
+
+def style_axis(ax):
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color("#CBD5E1")
+    ax.spines["bottom"].set_color("#CBD5E1")
+    ax.tick_params(colors="#334155", labelsize=9)
+    ax.grid(axis="y", linestyle="--", alpha=0.45, color="#CBD5E1")
+    ax.set_axisbelow(True)
+
+
+# ==============================================================================
+# FUNGSI INTI MODEL (100% SELARAS DENGAN BAB III: SKENARIO 1, 2, DAN 3)
+# ==============================================================================
+def tentukan_bobot(n_u: int):
+    """Aturan pembobotan dinamis berdasarkan jumlah rating pada data latih (Tabel 3.20)."""
+    if n_u == 0:
+        return 1.00, 0.00, "Cold-start penuh, rekomendasi sepenuhnya mengandalkan CBF"
+    elif n_u == 1:
+        return 0.70, 0.30, "Riwayat rating sangat minim, dominan CBF"
+    elif n_u == 2:
+        return 0.50, 0.50, "Riwayat rating cukup, kontribusi CBF dan UBCF seimbang"
+    else:
+        return 0.30, 0.70, "Riwayat rating memadai, dominan UBCF"
+
+
+def minmax_per_user(df_skor: pd.DataFrame, mask_exclude: pd.DataFrame = None) -> pd.DataFrame:
+    """Normalisasi Min-Max per pengguna hanya pada platform kandidat baru (Persamaan 3.12)."""
+    arr = df_skor.to_numpy(dtype=float).copy()
+    if mask_exclude is not None:
+        arr[mask_exclude.to_numpy(dtype=bool)] = np.nan
+
+    out = np.full_like(arr, np.nan, dtype=float)
+    for i in range(arr.shape[0]):
+        row = arr[i]
+        valid = ~np.isnan(row)
+        if not np.any(valid):
+            continue
+        rmin = np.nanmin(row)
+        rmax = np.nanmax(row)
+        if np.isclose(rmax, rmin):
+            out[i, valid] = 0.5
+        else:
+            out[i, valid] = (row[valid] - rmin) / (rmax - rmin)
+    return pd.DataFrame(out, index=df_skor.index, columns=df_skor.columns)
+
+
+def rank_top_k(row_scores: pd.Series, k: int = 3):
+    """Mengurutkan kandidat (non-NaN) menurun dengan tie-break stabil sesuai urutan PLATFORMS."""
+    valid_items = [(p, float(row_scores[p])) for p in PLATFORMS if pd.notna(row_scores[p])]
+    valid_items.sort(key=lambda x: x[1], reverse=True)
+    return valid_items[:k], valid_items
+
+
+def evaluasi_skenario(df_skor: pd.DataFrame, data_uji: pd.DataFrame):
+    """Menghitung Hit Top-3, Precision@3, NDCG@3, dan rincian per pengguna uji (Leave-One-Out)."""
+    rows = []
+    hits = 0
+    ndcg_list = []
+    for _, r in data_uji.iterrows():
+        u = r["user"]
+        item_uji = r["item_uji"]
+        top3, _ = rank_top_k(df_skor.loc[u], k=3)
+        top3_names = [x[0] for x in top3]
+        if item_uji in top3_names:
+            pos = top3_names.index(item_uji) + 1
+            hit = 1
+            prec = 1.0 / 3.0
+            ndcg = float(1.0 / np.log2(pos + 1))
+            hits += 1
+        else:
+            pos = None
+            hit = 0
+            prec = 0.0
+            ndcg = 0.0
+        ndcg_list.append(ndcg)
+        rows.append(
+            {
+                "User": u,
+                "Item Uji": item_uji,
+                "Top-1": top3_names[0] if len(top3_names) > 0 else "—",
+                "Top-2": top3_names[1] if len(top3_names) > 1 else "—",
+                "Top-3": top3_names[2] if len(top3_names) > 2 else "—",
+                "Masuk Top-3": "Ya" if hit else "Tidak",
+                "Posisi": str(pos) if pos is not None else "—",
+                "Precision@3": prec,
+                "NDCG@3": ndcg,
+            }
+        )
+    n_uji = len(data_uji)
+    avg_prec = hits / (3.0 * n_uji) if n_uji > 0 else 0.0
+    avg_ndcg = float(np.mean(ndcg_list)) if n_uji > 0 else 0.0
+    return {
+        "hits": hits,
+        "n_uji": n_uji,
+        "hit_rate": (hits / n_uji * 100.0) if n_uji > 0 else 0.0,
+        "precision_at_3": avg_prec,
+        "ndcg_at_3": avg_ndcg,
+        "detail": pd.DataFrame(rows),
+    }
+
+
+@st.cache_data(show_spinner="Memuat dataset dan menghitung model CBF, UBCF, serta Dynamic-Weight Hybrid...")
+def load_and_compute_all():
+    path_raw = os.path.join(BASE_DIR, "Dataset.xlsx")
+    path_clean = os.path.join(BASE_DIR, "Hasil_Cleaning.xlsx")
+    path_matriks = os.path.join(BASE_DIR, "Matriks_Rating.xlsx")
+    path_split = os.path.join(BASE_DIR, "Data_Latih_Uji.xlsx")
+
+    df_raw = pd.read_excel(path_raw)
+    df_clean = pd.read_excel(path_clean)
+    df_matriks = pd.read_excel(path_matriks, sheet_name="Matriks Rating").set_index("User")[PLATFORMS]
+    data_latih = pd.read_excel(path_split, sheet_name="Data Latih").set_index("User")[PLATFORMS]
+    data_uji = pd.read_excel(path_split, sheet_name="Data Uji")
+
+    user_ids = list(data_latih.index)
+    df_clean_idx = df_clean.set_index("User").loc[user_ids]
+
+    # 1. PROFIL PENGGUNA (N x 5 Konstruk — Persamaan 3.1)
+    user_profiles = pd.DataFrame(index=user_ids, columns=KONSTRUK_ORDER, dtype=float)
+    for k_name, cols in KONSTRUK_COLS.items():
+        user_profiles[k_name] = df_clean_idx[cols].apply(pd.to_numeric, errors="coerce").mean(axis=1)
+    user_profiles.index.name = "User"
+
+    # 2. PROFIL REPRESENTATIF PLATFORM (7 x 5 Konstruk, rata-rata berbobot rating Data Latih — Persamaan 3.2)
+    platform_profiles = pd.DataFrame(index=PLATFORMS, columns=KONSTRUK_ORDER, dtype=float)
+    penilai_info = []
+    for p in PLATFORMS:
+        r_p = data_latih[p].dropna()
+        w_sum = float(r_p.sum())
+        penilai_info.append(
+            {
+                "Platform": p,
+                "Kategori": PLATFORM_INFO[p]["kategori"],
+                "Jumlah Penilai (Latih)": int(len(r_p)),
+                "Total Bobot Rating": int(w_sum),
+                "Rata-rata Rating (Latih)": float(r_p.mean()) if len(r_p) > 0 else np.nan,
+            }
+        )
+        for k_name in KONSTRUK_ORDER:
+            x_u = user_profiles.loc[r_p.index, k_name]
+            platform_profiles.loc[p, k_name] = float((r_p * x_u).sum() / w_sum) if w_sum > 0 else 0.0
+    platform_profiles.index.name = "Platform"
+    df_info_penilai = pd.DataFrame(penilai_info)
+
+    # 3. SKOR CBF (Cosine Similarity — Persamaan 3.4) + Masking Item Latih
+    U = user_profiles[KONSTRUK_ORDER].to_numpy(dtype=float)
+    P = platform_profiles[KONSTRUK_ORDER].to_numpy(dtype=float)
+    u_norm = np.linalg.norm(U, axis=1, keepdims=True)
+    p_norm = np.linalg.norm(P, axis=1, keepdims=True).T
+    denom = u_norm * p_norm
+    cos_cbf = np.where(denom > 0, (U @ P.T) / denom, 0.0)
+    raw_cbf = pd.DataFrame(cos_cbf, index=user_ids, columns=PLATFORMS)
+    mask_latih = data_latih.notna()
+    raw_cbf_kandidat = raw_cbf.mask(mask_latih)
+
+    # 4. UBCF: KEMIRIPAN ANTAR PENGGUNA (Cosine Similarity, syarat |I_uv| >= 2 — Persamaan 3.9)
+    R = data_latih.to_numpy(dtype=float)
+    n_user, n_plat = R.shape
+    sim_mat = np.zeros((n_user, n_user), dtype=float)
+    np.fill_diagonal(sim_mat, 1.0)
+    for i in range(n_user):
+        for j in range(i + 1, n_user):
+            common = (~np.isnan(R[i])) & (~np.isnan(R[j]))
+            if int(common.sum()) >= 2:
+                a = R[i, common]
+                b = R[j, common]
+                d = float(np.linalg.norm(a) * np.linalg.norm(b))
+                s = float(np.dot(a, b) / d) if d > 0 else 0.0
+                sim_mat[i, j] = sim_mat[j, i] = s
+    sim_user = pd.DataFrame(sim_mat, index=user_ids, columns=user_ids)
+    sim_user.index.name = "User"
+
+    # 5. UBCF: PREDIKSI RATING (k-NN k=3 + fallback rata-rata platform data latih — Persamaan 3.11)
+    plat_means = data_latih.mean(axis=0).to_numpy(dtype=float)
+    ubcf_mat = np.full((n_user, n_plat), np.nan, dtype=float)
+    sumber_mat = np.full((n_user, n_plat), "latih", dtype=object)
+
+    for i in range(n_user):
+        for j in range(n_plat):
+            if not np.isnan(R[i, j]):
+                continue
+            sims_i = sim_mat[i].copy()
+            sims_i[i] = 0.0
+            valid_v = np.where((sims_i > 0) & (~np.isnan(R[:, j])))[0]
+            if len(valid_v) > 0:
+                top_v = valid_v[np.argsort(-sims_i[valid_v], kind="stable")[:3]]
+                w = sims_i[top_v]
+                r_v = R[top_v, j]
+                ubcf_mat[i, j] = float(np.dot(w, r_v) / np.sum(w))
+                sumber_mat[i, j] = "k-NN"
+            else:
+                ubcf_mat[i, j] = float(plat_means[j])
+                sumber_mat[i, j] = "fallback"
+
+    raw_ubcf = pd.DataFrame(ubcf_mat, index=user_ids, columns=PLATFORMS)
+    df_sumber_ubcf = pd.DataFrame(sumber_mat, index=user_ids, columns=PLATFORMS)
+
+    # 6. NORMALISASI MIN-MAX PER PENGGUNA (Khusus Kandidat Baru — Persamaan 3.12)
+    norm_cbf = minmax_per_user(raw_cbf, mask_exclude=mask_latih)
+    norm_ubcf = minmax_per_user(raw_ubcf, mask_exclude=mask_latih)
+
+    # 7. DYNAMIC WEIGHTING & SKOR HYBRID (Tabel 3.20 & Persamaan 3.13)
+    bobot_rows = []
+    for u in user_ids:
+        n_u = int(data_latih.loc[u].notna().sum())
+        alpha, beta, ket = tentukan_bobot(n_u)
+        bobot_rows.append(
+            {
+                "User": u,
+                "Jumlah Rating Latih (n_u)": n_u,
+                "Bobot CBF (α)": alpha,
+                "Bobot UBCF (β)": beta,
+                "Keterangan": ket,
+            }
+        )
+    df_bobot = pd.DataFrame(bobot_rows)
+
+    alpha_vec = df_bobot.set_index("User").loc[user_ids, "Bobot CBF (α)"].to_numpy(dtype=float)[:, None]
+    beta_vec = df_bobot.set_index("User").loc[user_ids, "Bobot UBCF (β)"].to_numpy(dtype=float)[:, None]
+    hybrid_mat = alpha_vec * norm_cbf.to_numpy(dtype=float) + beta_vec * norm_ubcf.to_numpy(dtype=float)
+    score_hybrid = pd.DataFrame(hybrid_mat, index=user_ids, columns=PLATFORMS)
+
+    # 8. EVALUASI 3 SKENARIO (Leave-One-Out, Precision@3 & NDCG@3)
+    eval_cbf = evaluasi_skenario(raw_cbf_kandidat, data_uji)
+    eval_ubcf = evaluasi_skenario(raw_ubcf, data_uji)
+    eval_hybrid = evaluasi_skenario(score_hybrid, data_uji)
+
+    return {
+        "df_raw": df_raw,
+        "df_clean": df_clean,
+        "df_matriks": df_matriks,
+        "data_latih": data_latih,
+        "data_uji": data_uji,
+        "user_ids": user_ids,
+        "user_profiles": user_profiles,
+        "platform_profiles": platform_profiles,
+        "df_info_penilai": df_info_penilai,
+        "raw_cbf": raw_cbf,
+        "raw_cbf_kandidat": raw_cbf_kandidat,
+        "sim_user": sim_user,
+        "raw_ubcf": raw_ubcf,
+        "df_sumber_ubcf": df_sumber_ubcf,
+        "norm_cbf": norm_cbf,
+        "norm_ubcf": norm_ubcf,
+        "df_bobot": df_bobot,
+        "score_hybrid": score_hybrid,
+        "eval_cbf": eval_cbf,
+        "eval_ubcf": eval_ubcf,
+        "eval_hybrid": eval_hybrid,
+    }
+
+
+def rekomendasi_pengguna_baru(
+    profil_baru: dict,
+    rating_baru: dict,
+    platform_profiles: pd.DataFrame,
+    data_latih: pd.DataFrame,
+):
+    """Menghitung rekomendasi Hybrid CBF + UBCF + Dynamic Weighting untuk pengguna baru di luar dataset."""
+    u_vec = np.array([profil_baru[k] for k in KONSTRUK_ORDER], dtype=float)
+    P = platform_profiles.loc[PLATFORMS, KONSTRUK_ORDER].to_numpy(dtype=float)
+
+    # 1. CBF Cosine Similarity
+    u_norm = float(np.linalg.norm(u_vec))
+    p_norms = np.linalg.norm(P, axis=1)
+    cbf_raw = {}
+    for idx, p in enumerate(PLATFORMS):
+        d = u_norm * float(p_norms[idx])
+        cbf_raw[p] = float(np.dot(u_vec, P[idx]) / d) if d > 0 else 0.0
+
+    # 2. Rating vektor pengguna baru & jumlah rating (n_u)
+    r_new = np.array([rating_baru.get(p, np.nan) for p in PLATFORMS], dtype=float)
+    n_u = int(np.sum(~np.isnan(r_new)))
+    alpha, beta, ket_bobot = tentukan_bobot(n_u)
+
+    # 3. UBCF: kemiripan terhadap seluruh pengguna data latih (syarat |I_uv| >= 2)
+    R_train = data_latih[PLATFORMS].to_numpy(dtype=float)
+    plat_means = data_latih[PLATFORMS].mean(axis=0).to_numpy(dtype=float)
+
+    sims_to_train = np.zeros(R_train.shape[0], dtype=float)
+    if n_u >= 2:
+        for i in range(R_train.shape[0]):
+            common = (~np.isnan(r_new)) & (~np.isnan(R_train[i]))
+            if int(common.sum()) >= 2:
+                a = r_new[common]
+                b = R_train[i, common]
+                d = float(np.linalg.norm(a) * np.linalg.norm(b))
+                sims_to_train[i] = float(np.dot(a, b) / d) if d > 0 else 0.0
+
+    ubcf_raw = {}
+    sumber_pred = {}
+    for j, p in enumerate(PLATFORMS):
+        if p in rating_baru:
+            ubcf_raw[p] = np.nan
+            sumber_pred[p] = "Sudah Dinilai (Di-Mask)"
+            continue
+        if n_u == 0:
+            ubcf_raw[p] = float(plat_means[j])
+            sumber_pred[p] = "Tidak Aktif (Cold-Start, β=0)"
+            continue
+        valid_v = np.where((sims_to_train > 0) & (~np.isnan(R_train[:, j])))[0]
+        if len(valid_v) > 0:
+            top_v = valid_v[np.argsort(-sims_to_train[valid_v], kind="stable")[:3]]
+            w = sims_to_train[top_v]
+            r_v = R_train[top_v, j]
+            ubcf_raw[p] = float(np.dot(w, r_v) / np.sum(w))
+            sumber_pred[p] = f"k-NN ({len(top_v)} tetangga)"
+        else:
+            ubcf_raw[p] = float(plat_means[j])
+            sumber_pred[p] = "Fallback (Rata-rata Platform)"
+
+    # 4. Masking & Min-Max Normalization khusus kandidat baru
+    kandidat = [p for p in PLATFORMS if p not in rating_baru]
+    if not kandidat:
+        return None, n_u, alpha, beta, ket_bobot, int((sims_to_train > 0).sum())
+
+    cbf_vals = np.array([cbf_raw[p] for p in kandidat], dtype=float)
+    ubcf_vals = np.array([ubcf_raw[p] for p in kandidat], dtype=float)
+
+    def _norm(vals):
+        vmin, vmax = float(np.min(vals)), float(np.max(vals))
+        if np.isclose(vmax, vmin):
+            return np.full_like(vals, 0.5)
+        return (vals - vmin) / (vmax - vmin)
+
+    cbf_norm_arr = _norm(cbf_vals)
+    ubcf_norm_arr = _norm(ubcf_vals)
+    hybrid_arr = alpha * cbf_norm_arr + beta * ubcf_norm_arr
+
+    hasil_rows = []
+    for idx, p in enumerate(kandidat):
+        hasil_rows.append(
+            {
+                "Platform": p,
+                "Kategori": PLATFORM_INFO[p]["kategori"],
+                "Skor CBF (Cosine)": cbf_raw[p],
+                "Skor CBF (Norm)": float(cbf_norm_arr[idx]),
+                "Skor UBCF (Prediksi)": ubcf_raw[p],
+                "Skor UBCF (Norm)": float(ubcf_norm_arr[idx]),
+                "Sumber UBCF": sumber_pred[p],
+                "Skor Hybrid": float(hybrid_arr[idx]),
+            }
+        )
+
+    df_hasil = pd.DataFrame(hasil_rows)
+    df_hasil = df_hasil.sort_values(by="Skor Hybrid", ascending=False, kind="mergesort").reset_index(drop=True)
+    df_hasil.insert(0, "Peringkat", range(1, len(df_hasil) + 1))
+
+    return df_hasil, n_u, alpha, beta, ket_bobot, int((sims_to_train > 0).sum())
+
+
+# ==============================================================================
+# MUAT DATA & MODEL
+# ==============================================================================
+try:
+    data = load_and_compute_all()
+except FileNotFoundError as e:
+    st.error(
+        f"File dataset tidak ditemukan: {e}\n\n"
+        "Pastikan keempat file Excel (`Dataset.xlsx`, `Hasil_Cleaning.xlsx`, "
+        "`Matriks_Rating.xlsx`, `Data_Latih_Uji.xlsx`) berada di dalam folder `Streamlit_Skripsi`."
+    )
+    st.stop()
+
+
+# ==============================================================================
+# SIDEBAR NAVIGASI
+# ==============================================================================
+st.sidebar.markdown(
+    """
+    <div class="sidebar-brand">
+        <div class="sidebar-brand-eyebrow">Skripsi S1 Sistem Informasi</div>
+        <div class="sidebar-brand-title">Sistem Rekomendasi Donasi</div>
+        <div class="sidebar-brand-sub">Universitas Trunodjoyo Madura<br>Hybrid CBF &amp; UBCF</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+menu = st.sidebar.radio(
+    "Navigasi Halaman",
+    [
+        "1. Dataset & Preprocessing",
+        "2. Proses Pemodelan",
+        "3. Sistem Rekomendasi",
+        "4. Evaluasi Model",
+    ],
+    label_visibility="collapsed",
+)
+
+st.sidebar.markdown("---")
+st.sidebar.markdown(
+    f"""
+    <div class="sidebar-stat">
+        <div class="sidebar-stat-head">Ringkasan Basis Data</div>
+        <div class="sidebar-stat-row"><span>Responden Valid</span><span class="sidebar-stat-val">{len(data['user_ids'])}</span></div>
+        <div class="sidebar-stat-row"><span>Platform Kandidat</span><span class="sidebar-stat-val">{len(PLATFORMS)}</span></div>
+        <div class="sidebar-stat-row"><span>Total Rating</span><span class="sidebar-stat-val">{int(data['df_matriks'].notna().sum().sum())}</span></div>
+        <div class="sidebar-stat-row"><span>Pengguna Uji (LOO)</span><span class="sidebar-stat-val">{len(data['data_uji'])}</span></div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+st.sidebar.caption("Skripsi S1 Sistem Informasi — Universitas Trunodjoyo Madura")
+
+
+# ==============================================================================
+# MENU 1: DATASET & PREPROCESSING
+# ==============================================================================
+if menu == "1. Dataset & Preprocessing":
+    render_page_header(
+        "Dataset & Preprocessing Data",
+        "Ringkasan data survei masyarakat Madura, pembersihan data (data cleaning), transformasi ke matriks rating user-item, serta pembagian data latih dan uji (Leave-One-Out).",
+    )
+
+    n_raw = len(data["df_raw"])
+    n_clean = len(data["df_clean"])
+    total_rating = int(data["df_matriks"].notna().sum().sum())
+    total_sel = n_clean * len(PLATFORMS)
+    sparsity = (1.0 - total_rating / total_sel) * 100.0
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Responden Awal", f"{n_raw}")
+    c2.metric("Responden Valid (Clean)", f"{n_clean}", delta=f"-{n_raw - n_clean} dihapus", delta_color="off")
+    c3.metric("Total Rating Terisi", f"{total_rating}")
+    c4.metric("Tingkat Sparsity", f"{sparsity:.2f}%")
+
+    st.markdown("")
+    tab1, tab2, tab3, tab4 = st.tabs(
+        [
+            "Data Mentah",
+            "Hasil Cleaning & Grafik",
+            "Matriks Rating",
+            "Data Latih & Uji (LOO)",
+        ]
+    )
+
+    with tab1:
+        st.subheader(f"Dataset Mentah Survei ({n_raw} responden)")
+        df_raw_show = data["df_raw"].dropna(axis=1, how="all").copy()
+        for col in df_raw_show.select_dtypes(include="object").columns:
+            df_raw_show[col] = df_raw_show[col].astype(str).replace("nan", "—")
+        df_raw_show.insert(0, "No", range(1, len(df_raw_show) + 1))
+        st.dataframe(df_raw_show, width="stretch", height=380, hide_index=True)
+
+    with tab2:
+        st.subheader(f"Data Hasil Cleaning ({n_clean} responden valid)")
+        df_clean_show = data["df_clean"].dropna(axis=1, how="all").copy()
+        for col in df_clean_show.select_dtypes(include="object").columns:
+            df_clean_show[col] = df_clean_show[col].astype(str).replace("nan", "—")
+        df_clean_show.insert(0, "No", range(1, len(df_clean_show) + 1))
+        st.dataframe(df_clean_show, width="stretch", height=320, hide_index=True)
+
+        st.markdown("")
+        col_g1, col_g2 = st.columns(2)
+        with col_g1:
+            st.markdown("**Distribusi Jumlah Rating per Platform**")
+            counts = data["df_matriks"].notna().sum().reindex(PLATFORMS)
+            fig, ax = plt.subplots(figsize=(6.2, 3.8), dpi=150)
+            x_pos = np.arange(len(counts))
+            bars = ax.bar(x_pos, counts.values, color="#1E40AF", width=0.62, edgecolor="none")
+            ax.bar_label(bars, padding=4, fontsize=9, fontweight="bold", color="#0F172A")
+            ax.set_xticks(x_pos)
+            ax.set_xticklabels(counts.index, rotation=24, ha="right")
+            ax.set_ylabel("Jumlah Penilai", fontsize=9.5, color="#334155")
+            ax.set_ylim(0, max(counts.values) * 1.18)
+            style_axis(ax)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+
+        with col_g2:
+            st.markdown("**Rata-rata 5 Konstruk Preferensi Responden**")
+            mean_k = data["user_profiles"].mean()
+            fig2, ax2 = plt.subplots(figsize=(6.2, 3.8), dpi=150)
+            x_k = np.arange(len(mean_k))
+            bars2 = ax2.bar(x_k, mean_k.values, color="#2563EB", width=0.56, edgecolor="none")
+            ax2.bar_label(bars2, fmt="%.2f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
+            ax2.set_xticks(x_k)
+            ax2.set_xticklabels(mean_k.index)
+            ax2.set_ylabel("Rata-rata Skor (Skala 1–5)", fontsize=9.5, color="#334155")
+            ax2.set_ylim(0, 5.45)
+            style_axis(ax2)
+            fig2.tight_layout()
+            st.pyplot(fig2)
+            plt.close(fig2)
+
+    with tab3:
+        st.subheader("Matriks Rating User-Item (Seluruh Data Valid)")
+        st.caption("Simbol `—` menandakan platform belum pernah dinilai oleh responden (missing value / NaN).")
+        st.dataframe(
+            style_matrix_table(data["df_matriks"], "{:.0f}"),
+            width="stretch",
+            height=420,
+        )
+
+    with tab4:
+        n_uji = len(data["data_uji"])
+        n_khusus_latih = n_clean - n_uji
+        n_rating_latih = int(data["data_latih"].notna().sum().sum())
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Pengguna Uji (LOO)", f"{n_uji}")
+        m2.metric("Pengguna Khusus Data Latih", f"{n_khusus_latih}")
+        m3.metric("Total Rating Data Latih", f"{n_rating_latih}")
+
+        st.markdown("")
+        col_sp1, col_sp2 = st.columns([1.25, 1.0])
+        with col_sp1:
+            st.markdown("**Matriks Data Latih** (`—` = belum dinilai / disembunyikan)")
+            st.dataframe(style_matrix_table(data["data_latih"], "{:.0f}"), width="stretch", height=360)
+        with col_sp2:
+            st.markdown("**Data Uji (1 Rating Relevan ≥ 4 per Pengguna Uji)**")
+            st.dataframe(data["data_uji"], width="stretch", height=360, hide_index=True)
+
+
+# ==============================================================================
+# MENU 2: PROSES PEMODELAN
+# ==============================================================================
+elif menu == "2. Proses Pemodelan":
+    render_page_header(
+        "Proses Pemodelan Hybrid (CBF + UBCF + Dynamic Weighting)",
+        "Tahapan komputasi sistem rekomendasi sesuai metodologi Bab III: pembentukan profil platform CBF, kemiripan & prediksi k-NN (k=3) UBCF, normalisasi Min-Max, serta pembobotan dinamis.",
+    )
+
+    t_cbf, t_ubcf, t_hyb = st.tabs(
+        [
+            "1. Content-Based Filtering (CBF)",
+            "2. User-Based Collaborative Filtering (UBCF)",
+            "3. Normalisasi & Dynamic Weighting",
+        ]
+    )
+
+    with t_cbf:
+        st.subheader("Profil Representatif 7 Platform (Rata-rata Berbobot Rating Latih)")
+        st.dataframe(
+            data["platform_profiles"].style.format("{:.4f}"),
+            width="stretch",
+        )
+
+        st.subheader("Ringkasan Penilai per Platform pada Data Latih")
+        st.dataframe(
+            data["df_info_penilai"].style.format({"Rata-rata Rating (Latih)": "{:.2f}"}),
+            width="stretch",
+            hide_index=True,
+        )
+
+        st.subheader("Preview Skor CBF (Cosine Similarity — Khusus Kandidat Baru)")
+        st.caption("Platform yang sudah dinilai pada data latih di-mask (`—`).")
+        st.dataframe(
+            style_matrix_table(data["raw_cbf_kandidat"].head(20), "{:.5f}"),
+            width="stretch",
+        )
+
+    with t_ubcf:
+        sim_tanpa_diag = data["sim_user"].to_numpy(dtype=float).copy()
+        np.fill_diagonal(sim_tanpa_diag, 0.0)
+        pasangan_mirip = int((np.triu(sim_tanpa_diag, k=1) > 0).sum())
+        user_punya_tetangga = int(((sim_tanpa_diag > 0).sum(axis=1) > 0).sum())
+        n_knn = int((data["df_sumber_ubcf"].to_numpy() == "k-NN").sum())
+        n_fb = int((data["df_sumber_ubcf"].to_numpy() == "fallback").sum())
+
+        u1, u2, u3, u4 = st.columns(4)
+        u1.metric("Pasangan User Mirip (|I_uv| ≥ 2)", f"{pasangan_mirip}")
+        u2.metric("User Memiliki Tetangga", f"{user_punya_tetangga}")
+        u3.metric("Prediksi via k-NN (k = 3)", f"{n_knn}")
+        u4.metric("Prediksi via Fallback", f"{n_fb}")
+
+        st.markdown("")
+        st.subheader("Preview Matriks Kemiripan Antar Pengguna (R1–R15)")
+        st.dataframe(
+            data["sim_user"].iloc[:15, :15].style.format("{:.3f}"),
+            width="stretch",
+        )
+
+        st.subheader("Preview Skor Prediksi UBCF (Skala 1–5, Item Latih Di-Mask)")
+        st.dataframe(
+            style_matrix_table(data["raw_ubcf"].head(20), "{:.2f}"),
+            width="stretch",
+        )
+
+    with t_hyb:
+        st.subheader("Aturan & Distribusi Dynamic Weighting (Tabel 3.20 Bab III)")
+
+        counts_nu = data["df_bobot"]["Jumlah Rating Latih (n_u)"].value_counts()
+        n0_cnt = int(counts_nu.get(0, 0))
+        n1_cnt = int(counts_nu.get(1, 0))
+        n2_cnt = int(counts_nu.get(2, 0))
+        n3_cnt = int(data["df_bobot"][data["df_bobot"]["Jumlah Rating Latih (n_u)"] >= 3].shape[0])
+
+        df_aturan_bobot = pd.DataFrame(
+            [
+                {
+                    "Kategori n_u": "n_u = 0",
+                    "Bobot CBF (α)": 1.00,
+                    "Bobot UBCF (β)": 0.00,
+                    "Jumlah Pengguna (Data Latih)": n0_cnt,
+                    "Keterangan": "Cold-start penuh (aktif pada Pengguna Baru tanpa riwayat)",
+                },
+                {
+                    "Kategori n_u": "n_u = 1",
+                    "Bobot CBF (α)": 0.70,
+                    "Bobot UBCF (β)": 0.30,
+                    "Jumlah Pengguna (Data Latih)": n1_cnt,
+                    "Keterangan": "Riwayat rating sangat minim, dominan CBF",
+                },
+                {
+                    "Kategori n_u": "n_u = 2",
+                    "Bobot CBF (α)": 0.50,
+                    "Bobot UBCF (β)": 0.50,
+                    "Jumlah Pengguna (Data Latih)": n2_cnt,
+                    "Keterangan": "Riwayat rating cukup, kontribusi CBF dan UBCF seimbang",
+                },
+                {
+                    "Kategori n_u": "n_u ≥ 3",
+                    "Bobot CBF (α)": 0.30,
+                    "Bobot UBCF (β)": 0.70,
+                    "Jumlah Pengguna (Data Latih)": n3_cnt,
+                    "Keterangan": "Riwayat rating memadai, dominan UBCF",
+                },
+            ]
+        )
+
+        col_b1, col_b2 = st.columns([1.35, 1.0])
+        with col_b1:
+            st.dataframe(
+                df_aturan_bobot.style.format({"Bobot CBF (α)": "{:.2f}", "Bobot UBCF (β)": "{:.2f}"}),
+                width="stretch",
+                hide_index=True,
+            )
+        with col_b2:
+            fig_b, ax_b = plt.subplots(figsize=(5.5, 3.1), dpi=150)
+            x_b = np.arange(len(df_aturan_bobot))
+            bars_b = ax_b.bar(
+                x_b,
+                df_aturan_bobot["Jumlah Pengguna (Data Latih)"],
+                color=["#BFDBFE", "#1E40AF", "#2563EB", "#60A5FA"],
+                width=0.55,
+            )
+            ax_b.bar_label(bars_b, padding=3, fontsize=9, fontweight="bold", color="#0F172A")
+            ax_b.set_xticks(x_b)
+            ax_b.set_xticklabels(df_aturan_bobot["Kategori n_u"])
+            ax_b.set_ylabel("Jumlah Pengguna", fontsize=9, color="#334155")
+            ax_b.set_ylim(0, max(df_aturan_bobot["Jumlah Pengguna (Data Latih)"].max(), 10) * 1.2)
+            style_axis(ax_b)
+            fig_b.tight_layout()
+            st.pyplot(fig_b)
+            plt.close(fig_b)
+
+        st.markdown("")
+        col_n1, col_n2 = st.columns(2)
+        with col_n1:
+            st.markdown("**Normalisasi Min-Max Skor CBF (15 Responden Pertama)**")
+            st.dataframe(
+                style_matrix_table(data["norm_cbf"].head(15), "{:.4f}"),
+                width="stretch",
+            )
+        with col_n2:
+            st.markdown("**Normalisasi Min-Max Skor UBCF (15 Responden Pertama)**")
+            st.dataframe(
+                style_matrix_table(data["norm_ubcf"].head(15), "{:.4f}"),
+                width="stretch",
+            )
+
+        st.subheader("Preview Skor Akhir Dynamic-Weight Hybrid (20 Responden Pertama)")
+        st.dataframe(
+            style_matrix_table(data["score_hybrid"].head(20), "{:.4f}"),
+            width="stretch",
+        )
+
+
+# ==============================================================================
+# MENU 3: SISTEM REKOMENDASI (PENGGUNA BARU & RESPONDEN DATASET)
+# ==============================================================================
+elif menu == "3. Sistem Rekomendasi":
+    render_page_header(
+        "Sistem Rekomendasi Platform Donasi Digital",
+        "Uji rekomendasi secara langsung untuk pengguna baru di luar dataset (cold-start maupun memiliki riwayat) serta inspeksi hasil rekomendasi responden dataset (R1–R306).",
+    )
+
+    tab_baru, tab_dataset = st.tabs(
+        [
+            "Pengguna Baru (Di Luar Dataset)",
+            "Uji Responden Dataset (R1–R306)",
+        ]
+    )
+
+    # --------------------------------------------------------------------------
+    # TAB A: PENGGUNA BARU DI LUAR DATASET
+    # --------------------------------------------------------------------------
+    with tab_baru:
+        st.write(
+            "Silakan lengkapi formulir di bawah ini untuk mendapatkan rekomendasi **Top-3 platform donasi digital** "
+            "yang paling sesuai dengan preferensi dan pengalaman Anda."
+        )
+
+        st.subheader("A. Identitas Pengguna")
+        id_c1, id_c2, id_c3 = st.columns([1.4, 1.2, 1.0])
+        with id_c1:
+            nama_baru = st.text_input(
+                "Nama",
+                placeholder="Contoh: Ahmad Fauzi (opsional)",
+                key="input_nama_baru",
+            )
+        with id_c2:
+            hp_baru = st.text_input(
+                "Nomor HP (Opsional)",
+                placeholder="Contoh: 0812xxxxxxxx",
+                key="input_hp_baru",
+            )
+        with id_c3:
+            jk_baru = st.selectbox("Jenis Kelamin", options=OPSI_JK, index=0, key="input_jk_baru")
+
+        id_c4, id_c5 = st.columns(2)
+        with id_c4:
+            usia_baru = st.selectbox("Usia", options=OPSI_USIA, index=1, key="input_usia_baru")
+        with id_c5:
+            pekerjaan_baru = st.selectbox("Pekerjaan", options=OPSI_PEKERJAAN, index=1, key="input_kerja_baru")
+        st.caption(
+            "Catatan: Identitas hanya digunakan sebagai profil tampilan dan riwayat pencatatan — "
+            "tidak memengaruhi perhitungan skor CBF, UBCF, maupun Dynamic Weighting."
+        )
+
+        st.subheader("B. Preferensi Pengguna (19 Pernyataan Konstruk)")
+        st.info(
+            "**Petunjuk Pengisian Preferensi:**\n"
+            "1. Klik masing-masing kelompok konstruk di bawah ini (**PE, EE, SI, FC, dan TR**) untuk membuka seluruh pernyataannya.\n"
+            "2. Baca tiap pernyataan, lalu geser angka **1 hingga 5** sesuai tingkat persetujuan Anda:\n"
+            "   - **1 (Sangat Tidak Setuju):** pernyataan sama sekali tidak sesuai dengan kondisi atau pendapat Anda.\n"
+            "   - **2 (Tidak Setuju):** pernyataan kurang sesuai dengan kondisi atau pendapat Anda.\n"
+            "   - **3 (Netral):** ragu-ragu atau berada di tengah-tengah.\n"
+            "   - **4 (Setuju):** pernyataan sesuai dengan kondisi atau pendapat Anda.\n"
+            "   - **5 (Sangat Setuju):** pernyataan sangat sesuai dengan kondisi atau pendapat Anda.\n"
+            "3. Setelah seluruh konstruk diisi, lanjutkan ke bagian **C** lalu klik **Cari Rekomendasi Platform**."
+        )
+        jawaban_item = {}
+        jawaban_konstruk = {}
+        for k_code in KONSTRUK_ORDER:
+            with st.expander(KONSTRUK_NAMA[k_code], expanded=(k_code == "PE")):
+                nilai_items = []
+                for kode_item, teks_item in PERTANYAAN_KONSTRUK[k_code]:
+                    val = st.slider(
+                        f"**{kode_item}** — {teks_item}",
+                        min_value=1,
+                        max_value=5,
+                        value=4,
+                        step=1,
+                        key=f"slider_{kode_item}",
+                    )
+                    jawaban_item[kode_item] = int(val)
+                    nilai_items.append(val)
+                jawaban_konstruk[k_code] = float(np.mean(nilai_items))
+
+        st.subheader("C. Riwayat Pengalaman Platform")
+        platform_dipilih = st.multiselect(
+            "Pilih platform yang pernah Anda gunakan (maksimal 6 platform; kosongkan jika belum pernah):",
+            options=PLATFORMS,
+            default=[],
+            max_selections=6,
+            key="ms_platform_baru",
+        )
+
+        rating_input = {}
+        if platform_dipilih:
+            cols_r = st.columns(min(len(platform_dipilih), 3))
+            for idx_p, p in enumerate(platform_dipilih):
+                with cols_r[idx_p % 3]:
+                    rating_input[p] = st.slider(
+                        f"Rating kepuasan **{p}** (1–5):",
+                        min_value=1,
+                        max_value=5,
+                        value=4,
+                        step=1,
+                        key=f"rate_{p}",
+                    )
+
+        # Pratinjau singkat bobot dinamis yang akan aktif
+        n_u_preview = len(platform_dipilih)
+        a_prev, b_prev, ket_prev = tentukan_bobot(n_u_preview)
+        st.caption(
+            f"Pratinjau Bobot Dinamis: `n_u = {n_u_preview}` → **α (CBF) = {a_prev:.2f}**, "
+            f"**β (UBCF) = {b_prev:.2f}** (*{ket_prev}*)."
+        )
+
+        simpan_ke_riwayat = st.checkbox(
+            "Simpan hasil input & rekomendasi ke daftar riwayat pengguna baru",
+            value=True,
+            key="chk_simpan_riwayat",
+        )
+
+        col_btn1, col_btn2 = st.columns([1.2, 2.8])
+        with col_btn1:
+            klik_cari = st.button("Cari Rekomendasi Platform", type="primary", width="stretch")
+
+        if klik_cari:
+            st.session_state["show_rec_baru"] = True
+            st.session_state["just_saved_msg"] = None
+
+            df_hasil_now, n_u_now, alpha_now, beta_now, ket_now, jml_tetangga_now = rekomendasi_pengguna_baru(
+                profil_baru=jawaban_konstruk,
+                rating_baru=rating_input,
+                platform_profiles=data["platform_profiles"],
+                data_latih=data["data_latih"],
+            )
+
+            if simpan_ke_riwayat and df_hasil_now is not None and not df_hasil_now.empty:
+                top3_names = list(df_hasil_now["Platform"].head(3))
+                rating_str = (
+                    ", ".join([f"{p}={rating_input[p]}" for p in PLATFORMS if p in rating_input])
+                    if rating_input
+                    else "Belum pernah (Cold-Start)"
+                )
+                record = {
+                    "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "Nama": nama_baru.strip() if nama_baru.strip() else "Anonim",
+                    "Nomor HP": hp_baru.strip() if hp_baru.strip() else "—",
+                    "Jenis Kelamin": jk_baru,
+                    "Usia": usia_baru,
+                    "Pekerjaan": pekerjaan_baru,
+                    **jawaban_item,
+                    "PE": round(jawaban_konstruk["PE"], 4),
+                    "EE": round(jawaban_konstruk["EE"], 4),
+                    "SI": round(jawaban_konstruk["SI"], 4),
+                    "FC": round(jawaban_konstruk["FC"], 4),
+                    "TR": round(jawaban_konstruk["TR"], 4),
+                    "n_u": n_u_now,
+                    "Platform & Rating": rating_str,
+                    "Bobot CBF (α)": alpha_now,
+                    "Bobot UBCF (β)": beta_now,
+                    "Top-1": top3_names[0] if len(top3_names) > 0 else "—",
+                    "Top-2": top3_names[1] if len(top3_names) > 1 else "—",
+                    "Top-3": top3_names[2] if len(top3_names) > 2 else "—",
+                    "Skor Hybrid Top-1": round(float(df_hasil_now.iloc[0]["Skor Hybrid"]), 4),
+                }
+                df_saved = simpan_riwayat_pengguna_baru(record)
+                st.session_state["just_saved_msg"] = (
+                    f"Data dan hasil rekomendasi atas nama **{record['Nama']}** berhasil disimpan ke "
+                    f"riwayat pengguna baru (total **{len(df_saved)}** data tersimpan)."
+                )
+
+        if st.session_state.get("show_rec_baru", False):
+            st.markdown("---")
+            nama_tampil = nama_baru.strip() if nama_baru.strip() else "Pengguna Baru"
+            st.subheader(f"Hasil Rekomendasi untuk {nama_tampil}")
+            st.caption(f"Profil Identitas: **{jk_baru}** | Usia **{usia_baru}** | Pekerjaan **{pekerjaan_baru}**")
+
+            if st.session_state.get("just_saved_msg"):
+                st.success(st.session_state["just_saved_msg"])
+
+            p_cols = st.columns(5)
+            for idx_k, k_code in enumerate(KONSTRUK_ORDER):
+                p_cols[idx_k].metric(f"Rata-rata {k_code}", f"{jawaban_konstruk[k_code]:.2f}")
+
+            df_hasil, n_u, alpha, beta, ket_bobot, jml_tetangga = rekomendasi_pengguna_baru(
+                profil_baru=jawaban_konstruk,
+                rating_baru=rating_input,
+                platform_profiles=data["platform_profiles"],
+                data_latih=data["data_latih"],
+            )
+
+            st.info(
+                f"**Bobot Dinamis Aktif:** Jumlah platform dinilai `n_u = {n_u}` → "
+                f"**Bobot CBF (α) = {alpha:.2f}** | **Bobot UBCF (β) = {beta:.2f}** — *{ket_bobot}*."
+                + (f" Ditemukan **{jml_tetangga}** pengguna mirip (|I_uv| ≥ 2) di data latih." if n_u >= 2 else "")
+            )
+
+            if df_hasil is None or df_hasil.empty:
+                st.warning("Seluruh 7 platform kandidat sudah pernah Anda nilai, sehingga tidak ada kandidat baru untuk direkomendasikan.")
+            else:
+                top3 = df_hasil.head(3)
+                st.markdown("### Rekomendasi Utama (Top-3 Platform)")
+                card_cols = st.columns(len(top3))
+                medals = ["Peringkat 1", "Peringkat 2", "Peringkat 3"]
+                rank_cls = ["rank-1", "rank-2", "rank-3"]
+
+                for idx_c, (_, row_r) in enumerate(top3.iterrows()):
+                    p_name = row_r["Platform"]
+                    pct = max(0.0, min(100.0, float(row_r["Skor Hybrid"]) * 100.0))
+                    with card_cols[idx_c]:
+                        st.markdown(
+                            f"""
+                            <div class="rec-card {rank_cls[idx_c]}">
+                                <div class="rec-card-top">
+                                    <span class="rec-rank-pill">{medals[idx_c]}</span>
+                                    <span class="rec-cat">{row_r['Kategori']}</span>
+                                </div>
+                                <div class="rec-title">{p_name}</div>
+                                <div class="rec-desc">{PLATFORM_INFO[p_name]['deskripsi']}</div>
+                                <div class="rec-score-row">
+                                    <span>Skor Hybrid</span>
+                                    <span class="rec-score-val">{row_r['Skor Hybrid']:.4f}</span>
+                                </div>
+                                <div class="rec-bar-bg">
+                                    <div class="rec-bar-fill" style="width: {pct:.1f}%;"></div>
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+                st.markdown("")
+                st.markdown("### Rincian Perhitungan Seluruh Platform Kandidat")
+                st.dataframe(
+                    df_hasil.drop(columns=["Kategori"]).style.format(
+                        {
+                            "Skor CBF (Cosine)": "{:.5f}",
+                            "Skor CBF (Norm)": "{:.4f}",
+                            "Skor UBCF (Prediksi)": "{:.2f}",
+                            "Skor UBCF (Norm)": "{:.4f}",
+                            "Skor Hybrid": "{:.4f}",
+                        }
+                    ),
+                    width="stretch",
+                    hide_index=True,
+                )
+
+        # Tampilkan riwayat pengguna baru yang tersimpan
+        st.markdown("---")
+        with st.expander("Riwayat Input & Rekomendasi Pengguna Baru", expanded=False):
+            df_riwayat = load_riwayat_pengguna_baru()
+            if df_riwayat.empty:
+                st.caption("Belum ada riwayat pengguna baru yang tersimpan. Klik **Cari Rekomendasi Platform** untuk menyimpan entri pertama.")
+            else:
+                st.caption(f"Tersimpan **{len(df_riwayat)}** data riwayat pengguna baru.")
+                cols_ringkas = [
+                    c
+                    for c in [
+                        "Timestamp",
+                        "Nama",
+                        "Jenis Kelamin",
+                        "Usia",
+                        "Pekerjaan",
+                        "n_u",
+                        "Platform & Rating",
+                        "Top-1",
+                        "Top-2",
+                        "Top-3",
+                        "Skor Hybrid Top-1",
+                    ]
+                    if c in df_riwayat.columns
+                ]
+                df_riw_show = df_riwayat[cols_ringkas].copy()
+                for col in df_riw_show.select_dtypes(include="object").columns:
+                    df_riw_show[col] = df_riw_show[col].astype(str)
+                df_riw_show.insert(0, "No", range(1, len(df_riw_show) + 1))
+                st.dataframe(df_riw_show, width="stretch", hide_index=True)
+
+                opsi_hapus = [
+                    f"No {i + 1} — {df_riwayat.iloc[i].get('Timestamp', '')} | {df_riwayat.iloc[i].get('Nama', 'Anonim')}"
+                    for i in range(len(df_riwayat))
+                ]
+                pilih_hapus = st.multiselect(
+                    "Pilih baris riwayat yang ingin dihapus:",
+                    options=opsi_hapus,
+                    default=[],
+                    key="ms_hapus_riwayat",
+                )
+
+                col_act1, col_act2, col_act3 = st.columns([1.3, 1.2, 1.2])
+                with col_act1:
+                    st.download_button(
+                        label="Unduh Riwayat_Pengguna_Baru.xlsx",
+                        data=dataframe_to_excel_bytes(df_riwayat),
+                        file_name="Riwayat_Pengguna_Baru.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        width="stretch",
+                    )
+                with col_act2:
+                    if st.button(
+                        "Hapus Data Terpilih",
+                        disabled=(len(pilih_hapus) == 0),
+                        key="btn_hapus_terpilih",
+                        width="stretch",
+                    ):
+                        idx_to_drop = [opsi_hapus.index(lbl) for lbl in pilih_hapus]
+                        df_sisa = df_riwayat.drop(index=idx_to_drop).reset_index(drop=True)
+                        if df_sisa.empty and os.path.exists(PATH_RIWAYAT_BARU):
+                            os.remove(PATH_RIWAYAT_BARU)
+                        else:
+                            df_sisa.to_excel(PATH_RIWAYAT_BARU, index=False)
+                        st.session_state["just_saved_msg"] = None
+                        st.rerun()
+                with col_act3:
+                    if st.button("Hapus Semua Riwayat", key="btn_hapus_semua", width="stretch"):
+                        if os.path.exists(PATH_RIWAYAT_BARU):
+                            os.remove(PATH_RIWAYAT_BARU)
+                        st.session_state["just_saved_msg"] = None
+                        st.rerun()
+
+    # --------------------------------------------------------------------------
+    # TAB B: UJI RESPONDEN DARI DATASET
+    # --------------------------------------------------------------------------
+    with tab_dataset:
+        st.write(
+            "Pilih salah satu ID responden (**R1–R306**) dari dataset survei untuk melihat profil 5 konstruk, "
+            "riwayat rating pada data latih, bobot dinamis, perbandingan Top-3 (**CBF vs UBCF vs Hybrid**), "
+            "serta kecocokannya dengan data uji (*Leave-One-Out*)."
+        )
+
+        col_sel1, col_sel2 = st.columns([1.2, 2.0])
+        with col_sel1:
+            filter_uji_only = st.checkbox("Tampilkan hanya Pengguna Uji (187 responden)", value=False)
+        opsi_user = list(data["data_uji"]["user"]) if filter_uji_only else data["user_ids"]
+        with col_sel2:
+            selected_user = st.selectbox("Pilih ID Responden:", options=opsi_user, index=0)
+
+        u_prof = data["user_profiles"].loc[selected_user]
+        u_latih = data["data_latih"].loc[selected_user].dropna()
+        u_bobot = data["df_bobot"].set_index("User").loc[selected_user]
+        uji_match = data["data_uji"][data["data_uji"]["user"] == selected_user]
+
+        col_info1, col_info2 = st.columns(2)
+        with col_info1:
+            st.markdown(f"**Profil 5 Konstruk — {selected_user}**")
+            st.dataframe(
+                pd.DataFrame([u_prof]).style.format("{:.2f}"),
+                width="stretch",
+            )
+            st.info(
+                f"**Bobot Dinamis:** `n_u = {int(u_bobot['Jumlah Rating Latih (n_u)'])}` → "
+                f"**CBF (α) = {u_bobot['Bobot CBF (α)']:.2f}** | **UBCF (β) = {u_bobot['Bobot UBCF (β)']:.2f}** "
+                f"(*{u_bobot['Keterangan']}*)"
+            )
+
+        with col_info2:
+            st.markdown(f"**Riwayat Rating Data Latih — {selected_user}**")
+            if len(u_latih) > 0:
+                df_ul = pd.DataFrame({"Platform": u_latih.index, "Rating Latih": u_latih.values.astype(int)})
+                st.dataframe(df_ul, width="stretch", hide_index=True)
+            else:
+                st.write("Belum ada rating pada data latih.")
+
+            if not uji_match.empty:
+                item_u = uji_match.iloc[0]["item_uji"]
+                rat_u = int(uji_match.iloc[0]["rating_uji"])
+                st.success(f"**Data Uji (Disembunyikan):** `{item_u}` (Rating aktual: **{rat_u}**)")
+            else:
+                item_u = None
+                st.info("Responden ini termasuk **Pengguna Khusus Data Latih** (tidak dijadikan data uji).")
+
+        top3_cbf, _ = rank_top_k(data["raw_cbf_kandidat"].loc[selected_user], k=3)
+        top3_ubcf, _ = rank_top_k(data["raw_ubcf"].loc[selected_user], k=3)
+        top3_hyb, all_hyb = rank_top_k(data["score_hybrid"].loc[selected_user], k=3)
+
+        def _fmt_item(pair, target):
+            name, score = pair
+            mark = " [Data Uji]" if (target is not None and name == target) else ""
+            return f"{name}{mark}"
+
+        st.subheader(f"Perbandingan Rekomendasi Top-3 — {selected_user}")
+        comp_df = pd.DataFrame(
+            {
+                "Peringkat": ["Top-1", "Top-2", "Top-3"],
+                "Skenario 1 (CBF)": [f"{_fmt_item(x, item_u)} ({x[1]:.5f})" for x in top3_cbf],
+                "Skenario 2 (UBCF)": [f"{_fmt_item(x, item_u)} ({x[1]:.2f})" for x in top3_ubcf],
+                "Skenario 3 (Dynamic-Weight Hybrid)": [f"{_fmt_item(x, item_u)} ({x[1]:.4f})" for x in top3_hyb],
+            }
+        )
+        st.dataframe(comp_df, width="stretch", hide_index=True)
+
+        # Kecocokan dengan Data Uji untuk ketiga skenario
+        if item_u is not None:
+            st.markdown("**Kecocokan Rekomendasi Top-3 dengan Data Uji**")
+            match_rows = []
+            for nama_sken, top3_list in [
+                ("Skenario 1 (CBF)", top3_cbf),
+                ("Skenario 2 (UBCF)", top3_ubcf),
+                ("Skenario 3 (Dynamic-Weight Hybrid)", top3_hyb),
+            ]:
+                names_only = [x[0] for x in top3_list]
+                if item_u in names_only:
+                    pos = names_only.index(item_u) + 1
+                    status = f"Cocok (Peringkat {pos})"
+                    p3 = 1.0 / 3.0
+                    ndcg3 = float(1.0 / np.log2(pos + 1))
+                else:
+                    status = "Tidak Masuk Top-3"
+                    p3 = 0.0
+                    ndcg3 = 0.0
+                match_rows.append(
+                    {
+                        "Skenario": nama_sken,
+                        "Item Uji": item_u,
+                        "Status Kecocokan": status,
+                        "Precision@3": p3,
+                        "NDCG@3": ndcg3,
+                    }
+                )
+            st.dataframe(
+                pd.DataFrame(match_rows).style.format({"Precision@3": "{:.4f}", "NDCG@3": "{:.4f}"}),
+                width="stretch",
+                hide_index=True,
+            )
+
+        st.subheader(f"Rincian Skor Kandidat Platform — {selected_user}")
+        detail_u = pd.DataFrame(
+            {
+                "Platform": [x[0] for x in all_hyb],
+                "Skor CBF (Cosine)": [data["raw_cbf_kandidat"].loc[selected_user, x[0]] for x in all_hyb],
+                "Skor CBF (Norm)": [data["norm_cbf"].loc[selected_user, x[0]] for x in all_hyb],
+                "Skor UBCF (Prediksi)": [data["raw_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
+                "Skor UBCF (Norm)": [data["norm_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
+                "Sumber UBCF": [data["df_sumber_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
+                "Skor Hybrid": [x[1] for x in all_hyb],
+            }
+        )
+        detail_u.insert(0, "Peringkat", range(1, len(detail_u) + 1))
+        st.dataframe(
+            detail_u.style.format(
+                {
+                    "Skor CBF (Cosine)": "{:.5f}",
+                    "Skor CBF (Norm)": "{:.4f}",
+                    "Skor UBCF (Prediksi)": "{:.2f}",
+                    "Skor UBCF (Norm)": "{:.4f}",
+                    "Skor Hybrid": "{:.4f}",
+                }
+            ),
+            width="stretch",
+            hide_index=True,
+        )
+
+
+# ==============================================================================
+# MENU 4: EVALUASI MODEL (PERBANDINGAN 3 SKENARIO)
+# ==============================================================================
+elif menu == "4. Evaluasi Model":
+    render_page_header(
+        "Evaluasi Model — Perbandingan 3 Skenario",
+        f"Evaluasi skema Leave-One-Out pada {len(data['data_uji'])} pengguna uji menggunakan metrik Precision@3 dan NDCG@3 untuk Skenario 1 (CBF), Skenario 2 (UBCF), dan Skenario 3 (Dynamic-Weight Hybrid).",
+    )
+
+    e1 = data["eval_cbf"]
+    e2 = data["eval_ubcf"]
+    e3 = data["eval_hybrid"]
+
+    col_e1, col_e2, col_e3 = st.columns(3)
+    with col_e1:
+        st.markdown("#### Skenario 1 — CBF")
+        st.caption("Baseline Preferensi Pengguna")
+        st.metric("Masuk Top-3", f"{e1['hits']} / {e1['n_uji']} ({e1['hit_rate']:.2f}%)")
+        st.metric("Precision@3", f"{e1['precision_at_3']:.4f}")
+        st.metric("NDCG@3", f"{e1['ndcg_at_3']:.4f}")
+
+    with col_e2:
+        st.markdown("#### Skenario 2 — UBCF")
+        st.caption("Baseline Pola Rating Pengguna")
+        st.metric("Masuk Top-3", f"{e2['hits']} / {e2['n_uji']} ({e2['hit_rate']:.2f}%)")
+        st.metric("Precision@3", f"{e2['precision_at_3']:.4f}")
+        st.metric("NDCG@3", f"{e2['ndcg_at_3']:.4f}")
+
+    with col_e3:
+        st.markdown("#### Skenario 3 — Hybrid")
+        st.caption("Dynamic-Weight Hybrid")
+        st.metric(
+            "Masuk Top-3",
+            f"{e3['hits']} / {e3['n_uji']} ({e3['hit_rate']:.2f}%)",
+            delta=f"{e3['hits'] - e2['hits']:+d} vs UBCF",
+        )
+        st.metric(
+            "Precision@3",
+            f"{e3['precision_at_3']:.4f}",
+            delta=f"{e3['precision_at_3'] - e2['precision_at_3']:+.4f} vs UBCF",
+        )
+        st.metric(
+            "NDCG@3",
+            f"{e3['ndcg_at_3']:.4f}",
+            delta=f"{e3['ndcg_at_3'] - e1['ndcg_at_3']:+.4f} vs CBF",
+        )
+
+    st.markdown("---")
+    df_perbandingan = pd.DataFrame(
+        {
+            "Skenario": [
+                "Skenario 1 (CBF)",
+                "Skenario 2 (UBCF)",
+                "Skenario 3 (Dynamic-Weight Hybrid)",
+            ],
+            "Jumlah Tepat Top-3": [e1["hits"], e2["hits"], e3["hits"]],
+            "Hit Rate@3 (%)": [e1["hit_rate"], e2["hit_rate"], e3["hit_rate"]],
+            "Precision@3": [e1["precision_at_3"], e2["precision_at_3"], e3["precision_at_3"]],
+            "NDCG@3": [e1["ndcg_at_3"], e2["ndcg_at_3"], e3["ndcg_at_3"]],
+        }
+    )
+
+    col_tbl, col_chart = st.columns([1.05, 1.25])
+    with col_tbl:
+        st.subheader("Tabel Perbandingan 3 Skenario")
+        st.dataframe(
+            df_perbandingan.style.format(
+                {
+                    "Hit Rate@3 (%)": "{:.2f}%",
+                    "Precision@3": "{:.4f}",
+                    "NDCG@3": "{:.4f}",
+                }
+            ),
+            width="stretch",
+            hide_index=True,
+        )
+        st.info(
+            "**Ringkasan Temuan:** Skenario 3 (*Dynamic-Weight Hybrid*) memperoleh **NDCG@3 tertinggi (0,4406)** "
+            "dibandingkan CBF (0,4333) dan UBCF (0,4253), menunjukkan kualitas urutan peringkat yang paling baik. "
+            "Pada skema *Leave-One-Out* (1 item relevan per pengguna uji), batas maksimum teoritis Precision@3 adalah 1/3 (0,3333)."
+        )
+
+    with col_chart:
+        st.subheader("Grafik Perbandingan Precision@3 dan NDCG@3")
+        fig, ax = plt.subplots(figsize=(6.8, 4.0), dpi=150)
+        x = np.arange(len(df_perbandingan))
+        width = 0.34
+        b1 = ax.bar(x - width / 2, df_perbandingan["Precision@3"], width, label="Precision@3", color="#1E40AF")
+        b2 = ax.bar(x + width / 2, df_perbandingan["NDCG@3"], width, label="NDCG@3", color="#60A5FA")
+        ax.bar_label(b1, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
+        ax.bar_label(b2, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
+        ax.set_xticks(x)
+        ax.set_xticklabels(["Skenario 1\n(CBF)", "Skenario 2\n(UBCF)", "Skenario 3\n(Dynamic-Weight Hybrid)"])
+        ax.set_ylabel("Nilai Metrik", fontsize=9.5, color="#334155")
+        ax.set_ylim(0, max(df_perbandingan["NDCG@3"].max(), 0.5) * 1.22)
+        ax.legend(frameon=True, facecolor="#FFFFFF", edgecolor="#E2E8F0")
+        style_axis(ax)
+        fig.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
+
+    st.subheader("Rincian Hasil Evaluasi per Pengguna Uji")
+    pilih_sken = st.selectbox(
+        "Tampilkan rincian pengguna uji untuk:",
+        ["Skenario 3 (Dynamic-Weight Hybrid)", "Skenario 2 (UBCF)", "Skenario 1 (CBF)"],
+    )
+    detail_map = {
+        "Skenario 1 (CBF)": e1["detail"],
+        "Skenario 2 (UBCF)": e2["detail"],
+        "Skenario 3 (Dynamic-Weight Hybrid)": e3["detail"],
+    }
+    st.dataframe(
+        detail_map[pilih_sken].style.format({"Precision@3": "{:.4f}", "NDCG@3": "{:.4f}"}),
+        width="stretch",
+        hide_index=True,
+    )
