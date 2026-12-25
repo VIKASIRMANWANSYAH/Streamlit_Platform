@@ -1320,25 +1320,35 @@ elif menu == "2. Proses Pemodelan":
     )
 
     with t_cbf:
-        st.subheader("1. Profil Representatif 7 Platform (Rata-rata Berbobot Rating Latih)")
+        st.subheader("1. Pembentukan Profil Preferensi Pengguna (User Profile)")
         st.info(
-            "**Keterangan:** Setiap platform direpresentasikan dalam 5 konstruk (**PE, EE, SI, FC, dan TR**) "
-            "yang sama dengan profil preferensi pengguna. Nilai tiap konstruk dihitung sebagai **rata-rata berbobot** "
-            "dari profil seluruh pengguna yang pernah menilai platform tersebut pada **data latih**, dengan rating "
-            "kepuasan sebagai bobotnya (`Profil(p, c) = Σ(rating × nilai konstruk) / Σ rating`). Pengguna yang "
-            "memberi rating lebih tinggi memberikan pengaruh lebih besar terhadap karakteristik platform."
+            "**Keterangan:** Tahap pertama CBF adalah membentuk vektor profil preferensi setiap pengguna pada "
+            "5 konstruk (**PE, EE, SI, FC, dan TR**). Nilai setiap konstruk diperoleh dari **rata-rata jawaban** "
+            "pengguna pada seluruh butir pernyataan dalam konstruk tersebut (**PE**: 4 pernyataan, **EE**: 4 pernyataan, "
+            "**SI**: 3 pernyataan, **FC**: 4 pernyataan, dan **TR**: 4 pernyataan; skala 1–5)."
+        )
+        st.dataframe(
+            data["user_profiles"].head(20).style.format("{:.2f}"),
+            width="stretch",
+        )
+
+        st.subheader("2. Pembentukan Profil Representatif Platform (Platform Profile)")
+        st.info(
+            "**Keterangan:** Tahap kedua membentuk profil 7 platform dalam 5 konstruk yang sama dengan profil pengguna. "
+            "Nilai tiap konstruk dihitung sebagai **rata-rata berbobot** dari profil seluruh pengguna yang pernah "
+            "menilai platform tersebut pada **data latih**, dengan rating kepuasan sebagai bobotnya "
+            "(`Profil(p, c) = Σ(rating × nilai konstruk) / Σ rating`). Pengguna yang memberi rating lebih tinggi "
+            "memberikan pengaruh lebih besar terhadap karakteristik platform."
         )
         st.dataframe(
             data["platform_profiles"].style.format("{:.4f}"),
             width="stretch",
         )
 
-        st.subheader("2. Ringkasan Penilai per Platform pada Data Latih")
-        st.info(
-            "**Keterangan:** Tabel ini merangkum data pendukung pembentukan profil tiap platform pada **data latih**, "
-            "meliputi **Kategori** (*Crowdfunding* atau *Lembaga Zakat*), **Jumlah Penilai** (banyak responden yang "
-            "menilai platform tersebut), **Total Bobot Rating** (jumlah seluruh rating yang menjadi pembagi pada "
-            "perhitungan profil platform), serta **Rata-rata Rating** kepuasan masing-masing platform."
+        st.markdown("**Ringkasan Penilai per Platform pada Data Latih**")
+        st.caption(
+            "Tabel pendukung pembentukan profil platform: Kategori, Jumlah Penilai, Total Bobot Rating "
+            "(pembagi pada rumus rata-rata berbobot), serta Rata-rata Rating kepuasan pada data latih."
         )
         st.dataframe(
             data["df_info_penilai"].style.format({"Rata-rata Rating (Latih)": "{:.2f}"}),
@@ -1346,10 +1356,10 @@ elif menu == "2. Proses Pemodelan":
             hide_index=True,
         )
 
-        st.subheader("3. Preview Skor CBF (Cosine Similarity — Khusus Kandidat Baru)")
+        st.subheader("3. Perhitungan Cosine Similarity & Skor CBF (Khusus Kandidat Baru)")
         st.info(
-            "**Keterangan:** Skor CBF mengukur tingkat kesesuaian antara vektor 5 konstruk **profil pengguna** dan "
-            "**profil platform** menggunakan **Cosine Similarity** pada rentang `0` hingga `1` (semakin mendekati `1`, "
+            "**Keterangan:** Tahap ketiga mengukur tingkat kesesuaian antara vektor 5 konstruk **profil pengguna** "
+            "dan **profil platform** menggunakan **Cosine Similarity** pada rentang `0` hingga `1` (semakin mendekati `1`, "
             "semakin sesuai dengan preferensi pengguna). Platform yang sudah pernah dinilai pengguna pada data latih "
             "dikecualikan (*masking* dengan simbol `—`) agar hanya platform kandidat baru yang diproses lebih lanjut."
         )
