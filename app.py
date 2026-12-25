@@ -1214,8 +1214,8 @@ if menu == "1. Dataset & Preprocessing":
     with tab2:
         st.subheader(f"Data Hasil Cleaning ({n_clean} responden valid)")
         st.info(
-            f"**Keterangan Data Cleaning:** Dari **{n_raw} responden awal**, dilakukan tiga tahap pembersihan data "
-            "sesuai Bab III, yaitu **(1) pemeriksaan validitas nama responden**, **(2) penghapusan duplikat responden**, "
+            f"**Keterangan Data Cleaning:** Dari **{n_raw} responden awal**, dilakukan tiga tahap pembersihan data, "
+            "yaitu **(1) pemeriksaan validitas nama responden**, **(2) penghapusan duplikat responden**, "
             "dan **(3) pembersihan pilihan platform yang berulang** pada responden yang sama. "
             f"Sebanyak **{n_raw - n_clean} data** tidak valid/duplikat dihapus sehingga tersisa **{n_clean} responden valid** "
             "(diberi kode identitas `R1` hingga `R306`)."
@@ -1308,7 +1308,7 @@ if menu == "1. Dataset & Preprocessing":
 elif menu == "2. Proses Pemodelan":
     render_page_header(
         "Proses Pemodelan Hybrid (CBF + UBCF + Dynamic Weighting)",
-        "Tahapan komputasi sistem rekomendasi sesuai metodologi Bab III: pembentukan profil platform CBF, kemiripan & prediksi k-NN (k=3) UBCF, normalisasi Min-Max, serta pembobotan dinamis.",
+        "Tahapan komputasi sistem rekomendasi: pembentukan profil platform CBF, kemiripan & prediksi k-NN (k=3) UBCF, normalisasi Min-Max, serta pembobotan dinamis.",
     )
 
     t_cbf, t_ubcf, t_hyb = st.tabs(
@@ -1368,7 +1368,7 @@ elif menu == "2. Proses Pemodelan":
         )
 
     with t_hyb:
-        st.subheader("Aturan & Distribusi Dynamic Weighting (Tabel 3.20 Bab III)")
+        st.subheader("Aturan & Distribusi Dynamic Weighting")
 
         counts_nu = data["df_bobot"]["Jumlah Rating Latih (n_u)"].value_counts()
         n0_cnt = int(counts_nu.get(0, 0))
