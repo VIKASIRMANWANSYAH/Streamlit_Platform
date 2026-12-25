@@ -1320,29 +1320,39 @@ elif menu == "2. Proses Pemodelan":
     )
 
     with t_cbf:
-        st.subheader("Profil Representatif 7 Platform (Rata-rata Berbobot Rating Latih)")
+        st.subheader("1. Profil Representatif 7 Platform (Rata-rata Berbobot Rating Latih)")
         st.info(
-            "**Keterangan Content-Based Filtering (CBF):** Profil setiap platform dibentuk dalam 5 konstruk yang sama "
-            "dengan profil pengguna (**PE, EE, SI, FC, dan TR**) menggunakan **rata-rata berbobot rating** dari seluruh "
-            "pengguna yang menilai platform tersebut pada **data latih** (pengguna dengan rating lebih tinggi memberi "
-            "pengaruh bobot lebih besar). Selanjutnya, kecocokan pengguna terhadap setiap platform kandidat dihitung "
-            "menggunakan **Cosine Similarity** pada rentang 0–1, sedangkan platform yang sudah dinilai di data latih "
-            "disembunyikan (*masking* dengan simbol `—`)."
+            "**Keterangan:** Setiap platform direpresentasikan dalam 5 konstruk (**PE, EE, SI, FC, dan TR**) "
+            "yang sama dengan profil preferensi pengguna. Nilai tiap konstruk dihitung sebagai **rata-rata berbobot** "
+            "dari profil seluruh pengguna yang pernah menilai platform tersebut pada **data latih**, dengan rating "
+            "kepuasan sebagai bobotnya (`Profil(p, c) = Σ(rating × nilai konstruk) / Σ rating`). Pengguna yang "
+            "memberi rating lebih tinggi memberikan pengaruh lebih besar terhadap karakteristik platform."
         )
         st.dataframe(
             data["platform_profiles"].style.format("{:.4f}"),
             width="stretch",
         )
 
-        st.subheader("Ringkasan Penilai per Platform pada Data Latih")
+        st.subheader("2. Ringkasan Penilai per Platform pada Data Latih")
+        st.info(
+            "**Keterangan:** Tabel ini merangkum data pendukung pembentukan profil tiap platform pada **data latih**, "
+            "meliputi **Kategori** (*Crowdfunding* atau *Lembaga Zakat*), **Jumlah Penilai** (banyak responden yang "
+            "menilai platform tersebut), **Total Bobot Rating** (jumlah seluruh rating yang menjadi pembagi pada "
+            "perhitungan profil platform), serta **Rata-rata Rating** kepuasan masing-masing platform."
+        )
         st.dataframe(
             data["df_info_penilai"].style.format({"Rata-rata Rating (Latih)": "{:.2f}"}),
             width="stretch",
             hide_index=True,
         )
 
-        st.subheader("Preview Skor CBF (Cosine Similarity — Khusus Kandidat Baru)")
-        st.caption("Platform yang sudah dinilai pada data latih di-mask (`—`).")
+        st.subheader("3. Preview Skor CBF (Cosine Similarity — Khusus Kandidat Baru)")
+        st.info(
+            "**Keterangan:** Skor CBF mengukur tingkat kesesuaian antara vektor 5 konstruk **profil pengguna** dan "
+            "**profil platform** menggunakan **Cosine Similarity** pada rentang `0` hingga `1` (semakin mendekati `1`, "
+            "semakin sesuai dengan preferensi pengguna). Platform yang sudah pernah dinilai pengguna pada data latih "
+            "dikecualikan (*masking* dengan simbol `—`) agar hanya platform kandidat baru yang diproses lebih lanjut."
+        )
         st.dataframe(
             style_matrix_table(data["raw_cbf_kandidat"].head(20), "{:.5f}"),
             width="stretch",
