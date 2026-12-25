@@ -1197,6 +1197,14 @@ if menu == "1. Dataset & Preprocessing":
 
     with tab1:
         st.subheader(f"Dataset Mentah Survei ({n_raw} responden)")
+        st.info(
+            "**Keterangan Data Mentah:** Data ini merupakan hasil pengumpulan kuesioner (luring dan daring) "
+            "kepada masyarakat Madura di empat kabupaten (**Bangkalan, Sampang, Pamekasan, dan Sumenep**). "
+            "Struktur kuesioner terdiri atas **4 pertanyaan penyaring**, **identitas responden**, "
+            "**19 pernyataan preferensi** pada 5 konstruk (**PE, EE, SI, FC, TR** skala 1–5), serta "
+            "**pengalaman dan rating kepuasan platform donasi digital** (skala 1–5). "
+            f"Total data awal yang terkumpul sebelum pembersihan adalah **{n_raw} responden**."
+        )
         df_raw_show = data["df_raw"].dropna(axis=1, how="all").copy()
         for col in df_raw_show.select_dtypes(include="object").columns:
             df_raw_show[col] = df_raw_show[col].astype(str).replace("nan", "—")
@@ -1205,6 +1213,13 @@ if menu == "1. Dataset & Preprocessing":
 
     with tab2:
         st.subheader(f"Data Hasil Cleaning ({n_clean} responden valid)")
+        st.info(
+            f"**Keterangan Data Cleaning:** Dari **{n_raw} responden awal**, dilakukan tiga tahap pembersihan data "
+            "sesuai Bab III, yaitu **(1) pemeriksaan validitas nama responden**, **(2) penghapusan duplikat responden**, "
+            "dan **(3) pembersihan pilihan platform yang berulang** pada responden yang sama. "
+            f"Sebanyak **{n_raw - n_clean} data** tidak valid/duplikat dihapus sehingga tersisa **{n_clean} responden valid** "
+            "(diberi kode identitas `R1` hingga `R306`)."
+        )
         df_clean_show = data["df_clean"].dropna(axis=1, how="all").copy()
         for col in df_clean_show.select_dtypes(include="object").columns:
             df_clean_show[col] = df_clean_show[col].astype(str).replace("nan", "—")
@@ -1247,7 +1262,14 @@ if menu == "1. Dataset & Preprocessing":
 
     with tab3:
         st.subheader("Matriks Rating User-Item (Seluruh Data Valid)")
-        st.caption("Simbol `—` menandakan platform belum pernah dinilai oleh responden (missing value / NaN).")
+        st.info(
+            "**Keterangan Transformasi Matriks Rating:** Data hasil *cleaning* ditransformasikan menjadi matriks "
+            f"*user-item* berukuran **{n_clean} pengguna × {len(PLATFORMS)} platform kandidat**. "
+            "Sel berwarna **biru** menunjukkan rating kepuasan (skala 1–5) pada platform yang pernah digunakan "
+            f"(total **{total_rating} rating**), sedangkan simbol **`—`** menandakan platform belum pernah dinilai "
+            "(dibiarkan kosong/`NaN`, bukan angka 0 agar sistem tidak menganggapnya sebagai ketidaksukaan). "
+            f"Tingkat kerenggangan (*sparsity*) matriks ini sebesar **{sparsity:.2f}%**."
+        )
         st.dataframe(
             style_matrix_table(data["df_matriks"], "{:.0f}"),
             width="stretch",
@@ -1258,6 +1280,13 @@ if menu == "1. Dataset & Preprocessing":
         n_uji = len(data["data_uji"])
         n_khusus_latih = n_clean - n_uji
         n_rating_latih = int(data["data_latih"].notna().sum().sum())
+        st.info(
+            "**Keterangan Pembagian Data (Leave-One-Out):** Pembagian dilakukan pada tingkat pengguna sebelum tahap "
+            "pemodelan agar tidak terjadi kebocoran data (*data leakage*). Pengguna yang memiliki **minimal 2 rating** "
+            f"dan **minimal 1 rating relevan (≥ 4)** ditetapkan sebagai **pengguna uji ({n_uji} responden)** dengan "
+            "tepat **1 rating relevan** disembunyikan sebagai data uji, sedangkan sisanya tetap di data latih. "
+            f"Pengguna yang tidak memenuhi syarat menjadi **pengguna khusus data latih ({n_khusus_latih} responden)**."
+        )
         m1, m2, m3 = st.columns(3)
         m1.metric("Pengguna Uji (LOO)", f"{n_uji}")
         m2.metric("Pengguna Khusus Data Latih", f"{n_khusus_latih}")
