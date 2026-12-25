@@ -1321,6 +1321,14 @@ elif menu == "2. Proses Pemodelan":
 
     with t_cbf:
         st.subheader("Profil Representatif 7 Platform (Rata-rata Berbobot Rating Latih)")
+        st.info(
+            "**Keterangan Content-Based Filtering (CBF):** Profil setiap platform dibentuk dalam 5 konstruk yang sama "
+            "dengan profil pengguna (**PE, EE, SI, FC, dan TR**) menggunakan **rata-rata berbobot rating** dari seluruh "
+            "pengguna yang menilai platform tersebut pada **data latih** (pengguna dengan rating lebih tinggi memberi "
+            "pengaruh bobot lebih besar). Selanjutnya, kecocokan pengguna terhadap setiap platform kandidat dihitung "
+            "menggunakan **Cosine Similarity** pada rentang 0–1, sedangkan platform yang sudah dinilai di data latih "
+            "disembunyikan (*masking* dengan simbol `—`)."
+        )
         st.dataframe(
             data["platform_profiles"].style.format("{:.4f}"),
             width="stretch",
@@ -1348,6 +1356,14 @@ elif menu == "2. Proses Pemodelan":
         n_knn = int((data["df_sumber_ubcf"].to_numpy() == "k-NN").sum())
         n_fb = int((data["df_sumber_ubcf"].to_numpy() == "fallback").sum())
 
+        st.info(
+            "**Keterangan User-Based Collaborative Filtering (UBCF):** Kemiripan antar pengguna dihitung menggunakan "
+            "**Cosine Similarity** pada matriks rating data latih dengan syarat minimal **2 platform yang sama-sama "
+            "dinilai (|I_uv| ≥ 2)**; pasangan dengan kurang dari 2 platform bersama ditetapkan bernilai `0,0`. "
+            "Prediksi rating untuk platform kandidat yang belum dinilai menggunakan **k-Nearest Neighbors (k = 3)** "
+            "rata-rata berbobot dari maksimal 3 tetangga paling mirip. Apabila tidak ada tetangga yang memenuhi syarat, "
+            "sistem menerapkan **fallback** ke rata-rata rating platform pada data latih."
+        )
         u1, u2, u3, u4 = st.columns(4)
         u1.metric("Pasangan User Mirip (|I_uv| ≥ 2)", f"{pasangan_mirip}")
         u2.metric("User Memiliki Tetangga", f"{user_punya_tetangga}")
@@ -1369,6 +1385,13 @@ elif menu == "2. Proses Pemodelan":
 
     with t_hyb:
         st.subheader("Aturan & Distribusi Dynamic Weighting")
+        st.info(
+            "**Keterangan Normalisasi & Dynamic Weighting:** Karena skor CBF (rentang 0–1) dan prediksi rating UBCF "
+            "(skala 1–5) memiliki skala berbeda, keduanya terlebih dahulu disamakan ke rentang **0,0–1,0** melalui "
+            "**normalisasi Min-Max per pengguna** khusus pada platform kandidat yang belum dinilai. Selanjutnya, kedua "
+            "skor digabungkan menggunakan **Dynamic Weighting** (`Skor Hybrid = α × CBF_norm + β × UBCF_norm`), di mana "
+            "bobot **α (CBF)** dan **β (UBCF)** menyesuaikan jumlah riwayat rating pengguna pada data latih (**n_u**)."
+        )
 
         counts_nu = data["df_bobot"]["Jumlah Rating Latih (n_u)"].value_counts()
         n0_cnt = int(counts_nu.get(0, 0))
