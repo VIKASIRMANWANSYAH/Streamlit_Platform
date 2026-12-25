@@ -55,7 +55,7 @@ st.set_page_config(
     page_title="Sistem Rekomendasi Platform Donasi Digital",
     page_icon=_load_favicon_utm(),
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 CUSTOM_CSS = """
@@ -452,6 +452,91 @@ CUSTOM_CSS = """
     h2, h3 {
         color: #0F172A !important;
         letter-spacing: -0.015em !important;
+    }
+
+    /* =========================================================================
+       RESPONSIF UNTUK LAYAR HANDPHONE & TABLET (MAX-WIDTH 768px)
+       ========================================================================= */
+    @media (max-width: 768px) {
+        .block-container {
+            padding-top: 2.8rem !important;
+            padding-bottom: 1.8rem !important;
+            padding-left: 0.9rem !important;
+            padding-right: 0.9rem !important;
+        }
+        .top-brand-bar {
+            flex-direction: column-reverse;
+            align-items: flex-start;
+            gap: 0.65rem;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .top-brand-logo img {
+            height: 36px;
+            max-width: 100%;
+        }
+        .top-brand-crumb {
+            font-size: 1.05rem;
+            line-height: 1.3;
+        }
+        .top-brand-sub {
+            font-size: 0.8rem;
+            line-height: 1.45;
+        }
+        .page-title-block {
+            margin-bottom: 1rem;
+        }
+        .page-title-block h1 {
+            font-size: 1.32rem !important;
+        }
+        .page-title-block p {
+            font-size: 0.85rem !important;
+        }
+        [data-testid="stMetric"] {
+            min-height: auto;
+            padding: 0.85rem 1rem;
+            margin-bottom: 0.35rem;
+        }
+        [data-testid="stMetricValue"] {
+            font-size: 1.32rem !important;
+        }
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 0.85rem;
+            overflow-x: auto;
+            flex-wrap: nowrap;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {
+            display: none;
+        }
+        .stTabs [data-baseweb="tab"] {
+            white-space: nowrap;
+            font-size: 0.83rem !important;
+            padding: 0.5rem 0.1rem !important;
+        }
+        .rec-card {
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+        }
+        .rec-title {
+            font-size: 1.12rem;
+        }
+        .rec-desc {
+            min-height: auto;
+            margin-bottom: 0.75rem;
+        }
+        .stButton > button,
+        .stDownloadButton > button {
+            width: 100% !important;
+            min-height: 42px !important;
+        }
+        h2 {
+            font-size: 1.22rem !important;
+        }
+        h3 {
+            font-size: 1.08rem !important;
+        }
     }
 </style>
 """
