@@ -1347,11 +1347,11 @@ elif menu == "2. Proses Pemodelan":
 
         st.markdown("**Ringkasan Penilai per Platform pada Data Latih**")
         st.caption(
-            "Tabel pendukung pembentukan profil platform: Kategori, Jumlah Penilai, Total Bobot Rating "
+            "Tabel pendukung pembentukan profil platform: Jumlah Penilai, Total Bobot Rating "
             "(pembagi pada rumus rata-rata berbobot), serta Rata-rata Rating kepuasan pada data latih."
         )
         st.dataframe(
-            data["df_info_penilai"].style.format({"Rata-rata Rating (Latih)": "{:.2f}"}),
+            data["df_info_penilai"].drop(columns=["Kategori"]).style.format({"Rata-rata Rating (Latih)": "{:.2f}"}),
             width="stretch",
             hide_index=True,
         )
