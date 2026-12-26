@@ -1383,16 +1383,32 @@ elif menu == "2. Proses Pemodelan":
         u4.metric("Prediksi via Fallback", f"{n_fb}")
 
         st.markdown("")
-        st.subheader("Preview Matriks Kemiripan Antar Pengguna (R1–R15)")
+        st.subheader("Preview Matriks Kemiripan Antar Pengguna")
+        st.info(
+            "**Keterangan:** Matriks ini menampilkan nilai kemiripan pola penilaian antar seluruh pengguna "
+            "(**R1–R306**) menggunakan **Cosine Similarity** pada matriks rating data latih dengan syarat "
+            "minimal **2 platform yang sama-sama dinilai (|I_uv| ≥ 2)**. Pasangan pengguna dengan kurang dari "
+            "2 platform bersama ditetapkan bernilai `0.000`, sedangkan kemiripan pengguna dengan dirinya sendiri "
+            "(diagonal matriks) bernilai `1.000`."
+        )
         st.dataframe(
-            data["sim_user"].iloc[:15, :15].style.format("{:.3f}"),
+            data["sim_user"].round(3),
             width="stretch",
+            height=380,
         )
 
-        st.subheader("Preview Skor Prediksi UBCF (Skala 1–5, Item Latih Di-Mask)")
+        st.subheader("Preview Skor Prediksi UBCF")
+        st.info(
+            "**Keterangan:** Tabel ini menampilkan estimasi rating (skala `1.00` hingga `5.00`) untuk seluruh "
+            "platform kandidat yang belum dinilai oleh masing-masing pengguna (**R1–R306**). Prediksi dihitung "
+            "menggunakan rata-rata berbobot **k-Nearest Neighbors (k = 3)** dari maksimal 3 tetangga paling mirip. "
+            "Jika pengguna tidak memiliki tetangga yang memenuhi syarat, sistem menerapkan **fallback** ke rata-rata "
+            "rating platform pada data latih. Platform yang sudah pernah dinilai pada data latih di-*mask* (`—`)."
+        )
         st.dataframe(
-            style_matrix_table(data["raw_ubcf"].head(20), "{:.2f}"),
+            style_matrix_table(data["raw_ubcf"], "{:.2f}"),
             width="stretch",
+            height=380,
         )
 
     with t_hyb:
