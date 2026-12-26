@@ -838,7 +838,7 @@ def render_page_header(title: str, subtitle: str):
 
 
 def sensor_nomor_hp(val) -> str:
-    """Menyensor nomor HP responden demi privasi (contoh: 081229943647 -> 0812******47)."""
+    """Menyensor nomor HP responden demi privasi (angka pendek < 7 disensor penuh)."""
     if pd.isna(val):
         return "—"
     s = str(val).strip()
@@ -848,7 +848,24 @@ def sensor_nomor_hp(val) -> str:
         s = s[:-2]
     if len(s) >= 7:
         return f"{s[:4]}{'*' * (len(s) - 6)}{s[-2:]}"
-    return "*" * len(s)
+    return "*" * max(len(s), 3)
+
+
+def sensor_nama(val) -> str:
+    """Menyensor nama responden per kata (contoh: Imam Bagus -> I*** B****)."""
+    if pd.isna(val):
+        return "—"
+    s = str(val).strip()
+    if not s or s.lower() in {"nan", "none", "-", "—"}:
+        return "—"
+    parts = s.split()
+    masked = []
+    for p in parts:
+        if len(p) <= 1:
+            masked.append("*")
+        else:
+            masked.append(p[0] + "*" * (len(p) - 1))
+    return " ".join(masked)
 
 
 def render_note(text: str):
@@ -1329,8 +1346,11 @@ if menu == "1. Dataset & Preprocessing":
         )
         df_raw_show = data["df_raw"].dropna(axis=1, how="all").copy()
         for col in df_raw_show.columns:
-            if "nomor hp" in col.lower():
+            cl = col.lower().strip()
+            if "nomor hp" in cl:
                 df_raw_show[col] = df_raw_show[col].map(sensor_nomor_hp)
+            elif cl == "nama":
+                df_raw_show[col] = df_raw_show[col].map(sensor_nama)
         for col in df_raw_show.select_dtypes(include="object").columns:
             df_raw_show[col] = df_raw_show[col].astype(str).replace("nan", "—")
         df_raw_show.insert(0, "No", range(1, len(df_raw_show) + 1))
@@ -1344,8 +1364,11 @@ if menu == "1. Dataset & Preprocessing":
         )
         df_clean_show = data["df_clean"].dropna(axis=1, how="all").copy()
         for col in df_clean_show.columns:
-            if "nomor hp" in col.lower():
+            cl = col.lower().strip()
+            if "nomor hp" in cl:
                 df_clean_show[col] = df_clean_show[col].map(sensor_nomor_hp)
+            elif cl == "nama":
+                df_clean_show[col] = df_clean_show[col].map(sensor_nama)
         for col in df_clean_show.select_dtypes(include="object").columns:
             df_clean_show[col] = df_clean_show[col].astype(str).replace("nan", "—")
         df_clean_show.insert(0, "No", range(1, len(df_clean_show) + 1))
