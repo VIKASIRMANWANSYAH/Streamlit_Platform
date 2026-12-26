@@ -109,14 +109,6 @@ CUSTOM_CSS = """
         margin-bottom: 0.45rem;
         border-bottom: 1px solid #E2E8F0;
     }
-    .sidebar-logo {
-        width: 100%;
-        max-width: 215px;
-        height: auto;
-        object-fit: contain;
-        display: block;
-        margin-bottom: 0.65rem;
-    }
     .sidebar-brand-eyebrow {
         display: inline-block;
         font-size: 0.67rem;
@@ -1276,15 +1268,9 @@ except FileNotFoundError as e:
 # ==============================================================================
 # SIDEBAR NAVIGASI
 # ==============================================================================
-sidebar_logo_html = (
-    f'<img class="sidebar-logo" src="data:image/png;base64,{LOGO_BANNER_B64}" alt="Logo Institusi" />'
-    if LOGO_BANNER_B64
-    else ""
-)
 st.sidebar.markdown(
-    f"""
+    """
     <div class="sidebar-brand">
-        {sidebar_logo_html}
         <div class="sidebar-brand-eyebrow">Skripsi S1 Sistem Informasi</div>
         <div class="sidebar-brand-title">Sistem Rekomendasi Donasi</div>
         <div class="sidebar-brand-sub">Universitas Trunodjoyo Madura<br>Hybrid CBF &amp; UBCF</div>
