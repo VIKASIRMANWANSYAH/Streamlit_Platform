@@ -1400,25 +1400,24 @@ elif menu == "2. Proses Pemodelan":
         st.markdown("")
         st.subheader("Preview Matriks Kemiripan Antar Pengguna")
         st.info(
-            "**Keterangan:** Matriks ini menampilkan nilai kemiripan pola penilaian antar seluruh pengguna "
-            "(**R1–R306**) menggunakan **Cosine Similarity** pada matriks rating data latih dengan syarat "
+            "**Keterangan:** Matriks ini menampilkan nilai kemiripan pola penilaian untuk **20 responden pertama "
+            "(R1–R20)** menggunakan **Cosine Similarity** pada matriks rating data latih dengan syarat "
             "minimal **2 platform yang sama-sama dinilai (|I_uv| ≥ 2)**. Pasangan pengguna dengan kurang dari "
             "2 platform bersama ditetapkan bernilai `0.000`, sedangkan kemiripan pengguna dengan dirinya sendiri "
             "(diagonal matriks) bernilai `1.000`."
         )
         st.dataframe(
-            data["sim_user"].round(3),
+            data["sim_user"].iloc[:20, :20].style.format("{:.3f}"),
             width="stretch",
-            height=380,
         )
 
         st.subheader("Preview Skor Prediksi UBCF")
         st.info(
-            "**Keterangan:** Tabel ini menampilkan estimasi rating (skala `1.00` hingga `5.00`) untuk seluruh "
-            "platform kandidat yang belum dinilai oleh masing-masing pengguna (**R1–R306**). Prediksi dihitung "
-            "menggunakan rata-rata berbobot **k-Nearest Neighbors (k = 3)** dari maksimal 3 tetangga paling mirip. "
-            "Jika pengguna tidak memiliki tetangga yang memenuhi syarat, sistem menerapkan **fallback** ke rata-rata "
-            "rating platform pada data latih. Platform yang sudah pernah dinilai pada data latih di-*mask* (`—`)."
+            "**Keterangan:** Tabel ini menampilkan estimasi rating (skala `1.00` hingga `5.00`) untuk **20 responden "
+            "pertama (R1–R20)** pada platform kandidat yang belum dinilai. Prediksi dihitung menggunakan rata-rata "
+            "berbobot **k-Nearest Neighbors (k = 3)** dari maksimal 3 tetangga paling mirip. Jika pengguna tidak "
+            "memiliki tetangga yang memenuhi syarat, sistem menerapkan **fallback** ke rata-rata rating platform pada "
+            "data latih. Platform yang sudah pernah dinilai pada data latih di-*mask* (`—`)."
         )
         st.markdown(
             """
@@ -1440,9 +1439,8 @@ elif menu == "2. Proses Pemodelan":
             unsafe_allow_html=True,
         )
         st.dataframe(
-            style_ubcf_table(data["raw_ubcf"], data["df_sumber_ubcf"], "{:.2f}"),
+            style_ubcf_table(data["raw_ubcf"].head(20), data["df_sumber_ubcf"].head(20), "{:.2f}"),
             width="stretch",
-            height=380,
         )
 
     with t_hyb:
