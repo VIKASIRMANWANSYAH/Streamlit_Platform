@@ -1422,16 +1422,19 @@ if menu == "1. Dataset & Preprocessing":
             f"(minimal 2 rating), sementara <b>{n_khusus_latih} responden</b> lainnya menjadi pengguna khusus data latih."
         )
 
-        st.markdown("")
-        col_sp1, col_sp2 = st.columns([1.3, 1.0])
-        with col_sp1:
-            st.markdown("**Matriks Data Latih**")
-            st.caption("Rating latih CBF & UBCF (biru = dinilai, `—` = kosong/disembunyikan).")
-            st.dataframe(style_matrix_table(data["data_latih"], "{:.0f}"), width="stretch", height=360)
-        with col_sp2:
-            st.markdown("**Data Uji**")
-            st.caption("1 item relevan (≥ 4) per pengguna uji untuk evaluasi Top-3.")
-            st.dataframe(data["data_uji"], width="stretch", height=360, hide_index=True)
+        st.subheader("Matriks Data Latih")
+        render_note(
+            f"Matriks rating yang digunakan untuk melatih profil platform CBF dan kemiripan antar pengguna UBCF "
+            f"(total <b>{n_rating_latih} rating latih</b>). Sel biru menunjukkan rating yang tersedia, sedangkan tanda <b>—</b> berarti belum dinilai atau disembunyikan sebagai data uji."
+        )
+        st.dataframe(style_matrix_table(data["data_latih"], "{:.0f}"), width="stretch", height=360)
+
+        st.subheader("Data Uji")
+        render_note(
+            f"Daftar <b>{n_uji} data uji</b> berupa 1 platform relevan (rating ≥ 4) yang disembunyikan pada masing-masing pengguna uji "
+            "untuk mengukur performa rekomendasi Top-3 menggunakan metrik Precision@3 dan NDCG@3."
+        )
+        st.dataframe(data["data_uji"], width="stretch", height=360, hide_index=True)
 
 
 # ==============================================================================
