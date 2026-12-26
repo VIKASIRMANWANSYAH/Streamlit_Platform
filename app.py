@@ -266,6 +266,13 @@ CUSTOM_CSS = """
         line-height: 1.58 !important;
         max-width: 860px;
     }
+    .section-note {
+        font-size: 0.92rem !important;
+        color: #475569 !important;
+        margin: -0.25rem 0 0.9rem 0 !important;
+        line-height: 1.58 !important;
+        max-width: 920px;
+    }
 
     /* =========================================================================
        KARTU METRIK KPI (PUTIH BERSIH, HALUS & TERSTRUKTUR)
@@ -830,6 +837,11 @@ def render_page_header(title: str, subtitle: str):
     )
 
 
+def render_note(text: str):
+    """Menampilkan keterangan ringkas bergaya teks bersih (tanpa kotak biru)."""
+    st.markdown(f'<p class="section-note">{text}</p>', unsafe_allow_html=True)
+
+
 def style_matrix_table(df: pd.DataFrame, fmt: str = "{:.0f}"):
     """Memformat matriks agar nilai terisi tampil kontras (biru) dan nilai kosong tampil '—' (bukan None)."""
     df_str = df.map(lambda v: "—" if pd.isna(v) else fmt.format(v))
@@ -1296,13 +1308,10 @@ if menu == "1. Dataset & Preprocessing":
 
     with tab1:
         st.subheader(f"Dataset Mentah Survei ({n_raw} responden)")
-        st.info(
-            "**Keterangan Data Mentah:** Data ini merupakan hasil pengumpulan kuesioner (luring dan daring) "
-            "kepada masyarakat Madura di empat kabupaten (**Bangkalan, Sampang, Pamekasan, dan Sumenep**). "
-            "Struktur kuesioner terdiri atas **4 pertanyaan penyaring**, **identitas responden**, "
-            "**19 pernyataan preferensi** pada 5 konstruk (**PE, EE, SI, FC, TR** skala 1–5), serta "
-            "**pengalaman dan rating kepuasan platform donasi digital** (skala 1–5). "
-            f"Total data awal yang terkumpul sebelum pembersihan adalah **{n_raw} responden**."
+        render_note(
+            f"Data mentah hasil survei kuesioner luring dan daring pada masyarakat Madura (Bangkalan, Sampang, Pamekasan, dan Sumenep) "
+            f"yang memuat pertanyaan penyaring, identitas, 19 pernyataan preferensi (PE–TR), serta rating platform donasi digital "
+            f"(total <b>{n_raw} responden</b> sebelum pembersihan)."
         )
         df_raw_show = data["df_raw"].dropna(axis=1, how="all").copy()
         for col in df_raw_show.select_dtypes(include="object").columns:
@@ -1312,12 +1321,9 @@ if menu == "1. Dataset & Preprocessing":
 
     with tab2:
         st.subheader(f"Data Hasil Cleaning ({n_clean} responden valid)")
-        st.info(
-            f"**Keterangan Data Cleaning:** Dari **{n_raw} responden awal**, dilakukan tiga tahap pembersihan data, "
-            "yaitu **(1) pemeriksaan validitas nama responden**, **(2) penghapusan duplikat responden**, "
-            "dan **(3) pembersihan pilihan platform yang berulang** pada responden yang sama. "
-            f"Sebanyak **{n_raw - n_clean} data** tidak valid/duplikat dihapus sehingga tersisa **{n_clean} responden valid** "
-            "(diberi kode identitas `R1` hingga `R306`)."
+        render_note(
+            f"Hasil pembersihan dari {n_raw} data awal melalui validasi nama, penghapusan duplikat responden, "
+            f"dan pembersihan platform berulang ({n_raw - n_clean} data dihapus, tersisa <b>{n_clean} responden valid</b> R1–R306)."
         )
         df_clean_show = data["df_clean"].dropna(axis=1, how="all").copy()
         for col in df_clean_show.select_dtypes(include="object").columns:
@@ -1342,22 +1348,16 @@ if menu == "1. Dataset & Preprocessing":
         plt.close(fig)
         top_p = counts.idxmax()
         low_p = counts.idxmin()
-        st.info(
-            f"**Keterangan:** Grafik menampilkan jumlah responden valid yang pernah menilai masing-masing "
-            f"platform (total **{int(counts.sum())} rating**). Platform dengan penilai terbanyak adalah "
-            f"**{top_p} ({int(counts[top_p])} penilai)**, sedangkan paling sedikit adalah "
-            f"**{low_p} ({int(counts[low_p])} penilai)**, yang menunjukkan distribusi penggunaan platform belum merata."
+        render_note(
+            f"Jumlah penilai dari total <b>{int(counts.sum())} rating</b> valid — terbanyak <b>{top_p}</b> ({int(counts[top_p])} penilai) "
+            f"dan paling sedikit <b>{low_p}</b> ({int(counts[low_p])} penilai), menunjukkan persebaran penggunaan platform belum merata."
         )
 
     with tab3:
         st.subheader("Matriks Rating User-Item (Seluruh Data Valid)")
-        st.info(
-            "**Keterangan Transformasi Matriks Rating:** Data hasil *cleaning* ditransformasikan menjadi matriks "
-            f"*user-item* berukuran **{n_clean} pengguna × {len(PLATFORMS)} platform kandidat**. "
-            "Sel berwarna **biru** menunjukkan rating kepuasan (skala 1–5) pada platform yang pernah digunakan "
-            f"(total **{total_rating} rating**), sedangkan simbol **`—`** menandakan platform belum pernah dinilai "
-            "(dibiarkan kosong/`NaN`, bukan angka 0 agar sistem tidak menganggapnya sebagai ketidaksukaan). "
-            f"Tingkat kerenggangan (*sparsity*) matriks ini sebesar **{sparsity:.2f}%**."
+        render_note(
+            f"Transformasi data valid ke matriks {n_clean} pengguna × {len(PLATFORMS)} platform ({total_rating} rating terisi, "
+            f"sparsity <b>{sparsity:.2f}%</b>). Sel biru menunjukkan rating (1–5), sedangkan tanda <b>—</b> berarti belum pernah dinilai."
         )
         st.dataframe(
             style_matrix_table(data["df_matriks"], "{:.0f}"),
@@ -1369,12 +1369,9 @@ if menu == "1. Dataset & Preprocessing":
         n_uji = len(data["data_uji"])
         n_khusus_latih = n_clean - n_uji
         n_rating_latih = int(data["data_latih"].notna().sum().sum())
-        st.info(
-            "**Keterangan Pembagian Data (Leave-One-Out):** Pembagian dilakukan pada tingkat pengguna sebelum tahap "
-            "pemodelan agar tidak terjadi kebocoran data (*data leakage*). Pengguna yang memiliki **minimal 2 rating** "
-            f"dan **minimal 1 rating relevan (≥ 4)** ditetapkan sebagai **pengguna uji ({n_uji} responden)** dengan "
-            "tepat **1 rating relevan** disembunyikan sebagai data uji, sedangkan sisanya tetap di data latih. "
-            f"Pengguna yang tidak memenuhi syarat menjadi **pengguna khusus data latih ({n_khusus_latih} responden)**."
+        render_note(
+            f"Pembagian <i>Leave-One-Out</i> menyembunyikan 1 rating relevan (≥ 4) pada <b>{n_uji} pengguna uji</b> "
+            f"(minimal 2 rating), sementara <b>{n_khusus_latih} responden</b> lainnya menjadi pengguna khusus data latih."
         )
         m1, m2, m3 = st.columns(3)
         m1.metric("Pengguna Uji (LOO)", f"{n_uji}")
@@ -1412,11 +1409,8 @@ elif menu == "2. Proses Pemodelan":
 
     with t_cbf:
         st.subheader("Pembentukan Profil Preferensi Pengguna (User Profile)")
-        st.info(
-            "**Keterangan:** Tahap pertama CBF adalah membentuk vektor profil preferensi setiap pengguna pada "
-            "5 konstruk (**PE, EE, SI, FC, dan TR**). Nilai setiap konstruk diperoleh dari **rata-rata jawaban** "
-            "pengguna pada seluruh butir pernyataan dalam konstruk tersebut (**PE**: 4 pernyataan, **EE**: 4 pernyataan, "
-            "**SI**: 3 pernyataan, **FC**: 4 pernyataan, dan **TR**: 4 pernyataan; skala 1–5)."
+        render_note(
+            "Vektor preferensi tiap pengguna pada 5 konstruk (PE, EE, SI, FC, TR) yang dihitung dari rata-rata jawaban 19 pernyataan (skala 1–5)."
         )
         st.dataframe(
             data["user_profiles"].head(20).style.format("{:.2f}"),
@@ -1424,12 +1418,8 @@ elif menu == "2. Proses Pemodelan":
         )
 
         st.subheader("Pembentukan Profil Representatif Platform (Platform Profile)")
-        st.info(
-            "**Keterangan:** Tahap kedua membentuk profil 7 platform dalam 5 konstruk yang sama dengan profil pengguna. "
-            "Nilai tiap konstruk dihitung sebagai **rata-rata berbobot** dari profil seluruh pengguna yang pernah "
-            "menilai platform tersebut pada **data latih**, dengan rating kepuasan sebagai bobotnya "
-            "(`Profil(p, c) = Σ(rating × nilai konstruk) / Σ rating`). Pengguna yang memberi rating lebih tinggi "
-            "memberikan pengaruh lebih besar terhadap karakteristik platform."
+        render_note(
+            "Profil 5 konstruk tiap platform dihitung dari rata-rata berbobot rating pengguna pada data latih — rating lebih tinggi memberi bobot lebih besar."
         )
         st.dataframe(
             data["platform_profiles"].style.format("{:.4f}"),
@@ -1438,8 +1428,7 @@ elif menu == "2. Proses Pemodelan":
 
         st.markdown("**Ringkasan Penilai per Platform pada Data Latih**")
         st.caption(
-            "Tabel pendukung pembentukan profil platform: Jumlah Penilai, Total Bobot Rating "
-            "(pembagi pada rumus rata-rata berbobot), serta Rata-rata Rating kepuasan pada data latih."
+            "Data pendukung pembentukan profil platform: Jumlah Penilai, Total Bobot Rating, dan Rata-rata Rating pada data latih."
         )
         st.dataframe(
             data["df_info_penilai"].drop(columns=["Kategori"]).style.format({"Rata-rata Rating (Latih)": "{:.2f}"}),
@@ -1448,11 +1437,8 @@ elif menu == "2. Proses Pemodelan":
         )
 
         st.subheader("Perhitungan Cosine Similarity & Skor CBF (Khusus Kandidat Baru)")
-        st.info(
-            "**Keterangan:** Tahap ketiga mengukur tingkat kesesuaian antara vektor 5 konstruk **profil pengguna** "
-            "dan **profil platform** menggunakan **Cosine Similarity** pada rentang `0` hingga `1` (semakin mendekati `1`, "
-            "semakin sesuai dengan preferensi pengguna). Platform yang sudah pernah dinilai pengguna pada data latih "
-            "dikecualikan (*masking* dengan simbol `—`) agar hanya platform kandidat baru yang diproses lebih lanjut."
+        render_note(
+            "Kesesuaian profil pengguna terhadap profil platform (rentang 0–1; makin dekat ke 1 makin cocok), dengan item data latih di-mask (—)."
         )
         st.dataframe(
             style_matrix_table(data["raw_cbf_kandidat"].head(20), "{:.5f}"),
@@ -1475,12 +1461,8 @@ elif menu == "2. Proses Pemodelan":
 
         st.markdown("")
         st.subheader("Preview Matriks Kemiripan Antar Pengguna")
-        st.info(
-            "**Keterangan:** Matriks ini menampilkan nilai kemiripan pola penilaian untuk **20 responden pertama "
-            "(R1–R20)** menggunakan **Cosine Similarity** pada matriks rating data latih dengan syarat "
-            "minimal **2 platform yang sama-sama dinilai (|I_uv| ≥ 2)**. Pasangan pengguna dengan kurang dari "
-            "2 platform bersama ditetapkan bernilai `0.000`, sedangkan kemiripan pengguna dengan dirinya sendiri "
-            "(diagonal matriks) bernilai `1.000`."
+        render_note(
+            "Kemiripan pola rating untuk 20 responden pertama (R1–R20) berbasis Cosine Similarity dengan syarat minimal 2 platform bersama (|I_uv| ≥ 2; jika kurang = 0.000)."
         )
         st.dataframe(
             data["sim_user"].iloc[:20, :20].style.format("{:.3f}"),
@@ -1488,12 +1470,8 @@ elif menu == "2. Proses Pemodelan":
         )
 
         st.subheader("Preview Skor Prediksi UBCF")
-        st.info(
-            "**Keterangan:** Tabel ini menampilkan estimasi rating (skala `1.00` hingga `5.00`) untuk **20 responden "
-            "pertama (R1–R20)** pada platform kandidat yang belum dinilai. Prediksi dihitung menggunakan rata-rata "
-            "berbobot **k-Nearest Neighbors (k = 3)** dari maksimal 3 tetangga paling mirip. Jika pengguna tidak "
-            "memiliki tetangga yang memenuhi syarat, sistem menerapkan **fallback** ke rata-rata rating platform pada "
-            "data latih. Platform yang sudah pernah dinilai pada data latih di-*mask* (`—`)."
+        render_note(
+            "Estimasi rating (skala 1–5) untuk 20 responden pertama (R1–R20) menggunakan k-NN (k = 3) atau fallback rata-rata platform jika tidak ada tetangga mirip."
         )
         st.markdown(
             """
@@ -1521,12 +1499,8 @@ elif menu == "2. Proses Pemodelan":
 
     with t_hyb:
         st.subheader("Aturan & Distribusi Dynamic Weighting")
-        st.info(
-            "**Keterangan Normalisasi & Dynamic Weighting:** Karena skor CBF (rentang 0–1) dan prediksi rating UBCF "
-            "(skala 1–5) memiliki skala berbeda, keduanya terlebih dahulu disamakan ke rentang **0,0–1,0** melalui "
-            "**normalisasi Min-Max per pengguna** khusus pada platform kandidat yang belum dinilai. Selanjutnya, kedua "
-            "skor digabungkan menggunakan **Dynamic Weighting** (`Skor Hybrid = α × CBF_norm + β × UBCF_norm`), di mana "
-            "bobot **α (CBF)** dan **β (UBCF)** menyesuaikan jumlah riwayat rating pengguna pada data latih (**n_u**)."
+        render_note(
+            "Skor CBF dan UBCF disamakan ke skala 0–1 (Min-Max) lalu digabungkan dengan bobot dinamis α dan β sesuai jumlah rating latih (n_u)."
         )
 
         counts_nu = data["df_bobot"]["Jumlah Rating Latih (n_u)"].value_counts()
@@ -1598,9 +1572,8 @@ elif menu == "2. Proses Pemodelan":
         col_n1, col_n2 = st.columns(2)
         with col_n1:
             st.subheader("Normalisasi Min-Max Skor CBF")
-            st.info(
-                "Skor CBF tiap pengguna diubah ke skala **0–1** khusus kandidat baru "
-                "(tertinggi = `1`, terendah = `0`, item latih = `—`)."
+            render_note(
+                "Skor CBF tiap pengguna diubah ke skala 0–1 khusus kandidat baru (tertinggi = 1, terendah = 0, item latih = —)."
             )
             st.dataframe(
                 style_matrix_table(data["norm_cbf"].head(20), "{:.4f}"),
@@ -1608,9 +1581,8 @@ elif menu == "2. Proses Pemodelan":
             )
         with col_n2:
             st.subheader("Normalisasi Min-Max Skor UBCF")
-            st.info(
-                "Skor prediksi UBCF (1–5) tiap pengguna diubah ke skala **0–1** khusus kandidat baru "
-                "agar setara dengan CBF (item latih = `—`)."
+            render_note(
+                "Skor prediksi UBCF (1–5) tiap pengguna diubah ke skala 0–1 khusus kandidat baru agar setara dengan CBF (item latih = —)."
             )
             st.dataframe(
                 style_matrix_table(data["norm_ubcf"].head(20), "{:.4f}"),
@@ -1618,9 +1590,8 @@ elif menu == "2. Proses Pemodelan":
             )
 
         st.subheader("Preview Skor Akhir Dynamic-Weight Hybrid")
-        st.info(
-            "Skor akhir hasil penggabungan **`α × CBF_norm + β × UBCF_norm`** sesuai jumlah rating latih (**n_u**); "
-            "3 skor tertinggi per pengguna menjadi rekomendasi **Top-3**."
+        render_note(
+            "Skor akhir hasil penggabungan α × CBF_norm + β × UBCF_norm sesuai n_u; 3 skor tertinggi per pengguna menjadi rekomendasi Top-3."
         )
         st.dataframe(
             style_matrix_table(data["score_hybrid"].head(20), "{:.4f}"),
