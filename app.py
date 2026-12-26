@@ -561,7 +561,7 @@ CUSTOM_CSS = """
             padding-right: 0.9rem !important;
         }
         .top-brand-bar {
-            flex-direction: column;
+            flex-direction: column-reverse;
             align-items: flex-start;
             gap: 0.65rem;
             padding-bottom: 0.75rem;
