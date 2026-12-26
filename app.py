@@ -449,6 +449,90 @@ CUSTOM_CSS = """
         border-radius: 999px;
     }
 
+    /* =========================================================================
+       KARTU RINGKASAN EVALUASI 3 SKENARIO (MENU 4)
+       ========================================================================= */
+    .eval-card {
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-top: 4px solid #93C5FD;
+        border-radius: 12px;
+        padding: 1.15rem 1.25rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        height: 100%;
+    }
+    .eval-card.featured {
+        border-color: #BFDBFE;
+        border-top: 4px solid #1D4ED8;
+        box-shadow: 0 4px 14px rgba(29, 78, 216, 0.10);
+    }
+    .eval-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.2rem;
+    }
+    .eval-card-title {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: #0F172A;
+    }
+    .eval-card-badge {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #1D4ED8;
+        background-color: #EFF6FF;
+        border: 1px solid #DBEAFE;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .eval-card.featured .eval-card-badge {
+        background-color: #1D4ED8;
+        color: #FFFFFF;
+        border-color: #1D4ED8;
+    }
+    .eval-card-sub {
+        font-size: 0.8rem;
+        color: #64748B;
+        padding-bottom: 0.8rem;
+        margin-bottom: 0.75rem;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    .eval-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.45rem 0;
+        border-bottom: 1px dashed #E2E8F0;
+    }
+    .eval-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0.1rem;
+    }
+    .eval-label {
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #475569;
+    }
+    .eval-val-wrap {
+        text-align: right;
+    }
+    .eval-val {
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: #1E3A8A;
+    }
+    .eval-delta {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #15803D;
+        margin-top: 0.08rem;
+    }
+
     h2, h3 {
         color: #0F172A !important;
         letter-spacing: -0.015em !important;
@@ -2027,36 +2111,102 @@ elif menu == "4. Evaluasi Model":
 
     col_e1, col_e2, col_e3 = st.columns(3)
     with col_e1:
-        st.markdown("#### Skenario 1 — CBF")
-        st.caption("Baseline Preferensi Pengguna")
-        st.metric("Masuk Top-3", f"{e1['hits']} / {e1['n_uji']} ({e1['hit_rate']:.2f}%)")
-        st.metric("Precision@3", f"{e1['precision_at_3']:.4f}")
-        st.metric("NDCG@3", f"{e1['ndcg_at_3']:.4f}")
+        st.markdown(
+            f"""
+            <div class="eval-card">
+                <div class="eval-card-head">
+                    <span class="eval-card-title">Skenario 1 — CBF</span>
+                    <span class="eval-card-badge">Baseline</span>
+                </div>
+                <div class="eval-card-sub">Content-Based Filtering (Preferensi Pengguna)</div>
+                <div class="eval-row">
+                    <span class="eval-label">Masuk Top-3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e1['hits']} / {e1['n_uji']} ({e1['hit_rate']:.2f}%)</span>
+                    </div>
+                </div>
+                <div class="eval-row">
+                    <span class="eval-label">Precision@3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e1['precision_at_3']:.4f}</span>
+                    </div>
+                </div>
+                <div class="eval-row">
+                    <span class="eval-label">NDCG@3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e1['ndcg_at_3']:.4f}</span>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     with col_e2:
-        st.markdown("#### Skenario 2 — UBCF")
-        st.caption("Baseline Pola Rating Pengguna")
-        st.metric("Masuk Top-3", f"{e2['hits']} / {e2['n_uji']} ({e2['hit_rate']:.2f}%)")
-        st.metric("Precision@3", f"{e2['precision_at_3']:.4f}")
-        st.metric("NDCG@3", f"{e2['ndcg_at_3']:.4f}")
+        st.markdown(
+            f"""
+            <div class="eval-card">
+                <div class="eval-card-head">
+                    <span class="eval-card-title">Skenario 2 — UBCF</span>
+                    <span class="eval-card-badge">Baseline</span>
+                </div>
+                <div class="eval-card-sub">User-Based Collaborative Filtering (Pola Rating)</div>
+                <div class="eval-row">
+                    <span class="eval-label">Masuk Top-3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e2['hits']} / {e2['n_uji']} ({e2['hit_rate']:.2f}%)</span>
+                    </div>
+                </div>
+                <div class="eval-row">
+                    <span class="eval-label">Precision@3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e2['precision_at_3']:.4f}</span>
+                    </div>
+                </div>
+                <div class="eval-row">
+                    <span class="eval-label">NDCG@3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e2['ndcg_at_3']:.4f}</span>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     with col_e3:
-        st.markdown("#### Skenario 3 — Hybrid")
-        st.caption("Dynamic-Weight Hybrid")
-        st.metric(
-            "Masuk Top-3",
-            f"{e3['hits']} / {e3['n_uji']} ({e3['hit_rate']:.2f}%)",
-            delta=f"{e3['hits'] - e2['hits']:+d} vs UBCF",
-        )
-        st.metric(
-            "Precision@3",
-            f"{e3['precision_at_3']:.4f}",
-            delta=f"{e3['precision_at_3'] - e2['precision_at_3']:+.4f} vs UBCF",
-        )
-        st.metric(
-            "NDCG@3",
-            f"{e3['ndcg_at_3']:.4f}",
-            delta=f"{e3['ndcg_at_3'] - e1['ndcg_at_3']:+.4f} vs CBF",
+        st.markdown(
+            f"""
+            <div class="eval-card featured">
+                <div class="eval-card-head">
+                    <span class="eval-card-title">Skenario 3 — Hybrid</span>
+                    <span class="eval-card-badge">NDCG@3 Tertinggi</span>
+                </div>
+                <div class="eval-card-sub">Dynamic-Weight Hybrid (CBF + UBCF)</div>
+                <div class="eval-row">
+                    <span class="eval-label">Masuk Top-3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e3['hits']} / {e3['n_uji']} ({e3['hit_rate']:.2f}%)</span>
+                        <span class="eval-delta">{e3['hits'] - e2['hits']:+d} vs UBCF</span>
+                    </div>
+                </div>
+                <div class="eval-row">
+                    <span class="eval-label">Precision@3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e3['precision_at_3']:.4f}</span>
+                        <span class="eval-delta">{e3['precision_at_3'] - e2['precision_at_3']:+.4f} vs UBCF</span>
+                    </div>
+                </div>
+                <div class="eval-row">
+                    <span class="eval-label">NDCG@3</span>
+                    <div class="eval-val-wrap">
+                        <span class="eval-val">{e3['ndcg_at_3']:.4f}</span>
+                        <span class="eval-delta">{e3['ndcg_at_3'] - e1['ndcg_at_3']:+.4f} vs CBF</span>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
     st.markdown("---")
