@@ -758,6 +758,21 @@ def style_matrix_table(df: pd.DataFrame, fmt: str = "{:.0f}"):
     return df_str.style.map(_cell_style)
 
 
+def style_ubcf_table(df_ubcf: pd.DataFrame, df_sumber: pd.DataFrame, fmt: str = "{:.2f}"):
+    """Mewarnai tabel prediksi UBCF: biru untuk k-NN, oranye untuk fallback, dan putih ('—') untuk item latih."""
+    df_str = df_ubcf.map(lambda v: "—" if pd.isna(v) else fmt.format(v))
+    sumber_aligned = df_sumber.reindex(index=df_ubcf.index, columns=df_ubcf.columns)
+
+    def _apply_styles(_df):
+        styles = pd.DataFrame("", index=_df.index, columns=_df.columns)
+        styles[sumber_aligned == "k-NN"] = "background-color: #DBEAFE; color: #1E3A8A; font-weight: 700;"
+        styles[sumber_aligned == "fallback"] = "background-color: #FFEDD5; color: #9A3412; font-weight: 600;"
+        styles[sumber_aligned == "latih"] = "background-color: #FFFFFF; color: #94A3B8;"
+        return styles
+
+    return df_str.style.apply(_apply_styles, axis=None)
+
+
 def style_axis(ax):
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -1405,8 +1420,27 @@ elif menu == "2. Proses Pemodelan":
             "Jika pengguna tidak memiliki tetangga yang memenuhi syarat, sistem menerapkan **fallback** ke rata-rata "
             "rating platform pada data latih. Platform yang sudah pernah dinilai pada data latih di-*mask* (`—`)."
         )
+        st.markdown(
+            """
+            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; margin-bottom:0.65rem; font-size:0.82rem;">
+                <span style="display:inline-flex; align-items:center; gap:0.4rem;">
+                    <span style="width:14px; height:14px; border-radius:4px; background:#DBEAFE; border:1px solid #93C5FD; display:inline-block;"></span>
+                    <b style="color:#1E3A8A;">Biru</b> = Prediksi k-NN (k = 3)
+                </span>
+                <span style="display:inline-flex; align-items:center; gap:0.4rem;">
+                    <span style="width:14px; height:14px; border-radius:4px; background:#FFEDD5; border:1px solid #FDBA74; display:inline-block;"></span>
+                    <b style="color:#9A3412;">Oranye</b> = Fallback (Rata-rata Platform Data Latih)
+                </span>
+                <span style="display:inline-flex; align-items:center; gap:0.4rem;">
+                    <span style="width:14px; height:14px; border-radius:4px; background:#FFFFFF; border:1px solid #CBD5E1; display:inline-block;"></span>
+                    <b style="color:#64748B;">—</b> = Sudah Dinilai di Data Latih (Di-Mask)
+                </span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         st.dataframe(
-            style_matrix_table(data["raw_ubcf"], "{:.2f}"),
+            style_ubcf_table(data["raw_ubcf"], data["df_sumber_ubcf"], "{:.2f}"),
             width="stretch",
             height=380,
         )
