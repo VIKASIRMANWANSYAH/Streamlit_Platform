@@ -1423,14 +1423,14 @@ if menu == "1. Dataset & Preprocessing":
         )
 
         st.markdown("")
-        col_sp1, col_sp2 = st.columns([1.25, 1.0])
+        col_sp1, col_sp2 = st.columns([1.3, 1.0])
         with col_sp1:
             st.markdown("**Matriks Data Latih**")
-            st.caption("Dipakai untuk melatih CBF & UBCF (biru = rating latih, `—` = belum dinilai / disembunyikan).")
+            st.caption("Rating latih CBF & UBCF (biru = dinilai, `—` = kosong/disembunyikan).")
             st.dataframe(style_matrix_table(data["data_latih"], "{:.0f}"), width="stretch", height=360)
         with col_sp2:
-            st.markdown("**Data Uji (1 Rating Relevan ≥ 4 per Pengguna Uji)**")
-            st.caption("1 platform relevan yang disembunyikan per pengguna uji sebagai acuan evaluasi Precision@3 & NDCG@3.")
+            st.markdown("**Data Uji**")
+            st.caption("1 item relevan (≥ 4) per pengguna uji untuk evaluasi Top-3.")
             st.dataframe(data["data_uji"], width="stretch", height=360, hide_index=True)
 
 
