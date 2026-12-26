@@ -1422,17 +1422,17 @@ elif menu == "2. Proses Pemodelan":
         )
         st.markdown(
             """
-            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; margin-bottom:0.65rem; font-size:0.82rem;">
-                <span style="display:inline-flex; align-items:center; gap:0.4rem;">
-                    <span style="width:14px; height:14px; border-radius:4px; background:#DBEAFE; border:1px solid #93C5FD; display:inline-block;"></span>
+            <div style="display:flex; flex-wrap:wrap; gap:1.1rem; align-items:center; margin:0.4rem 0 0.85rem 0; font-size:0.98rem; font-weight:500; color:#1E293B;">
+                <span style="display:inline-flex; align-items:center; gap:0.5rem;">
+                    <span style="width:18px; height:18px; border-radius:4px; background:#DBEAFE; border:1.5px solid #93C5FD; display:inline-block;"></span>
                     <b style="color:#1E3A8A;">Biru</b> = Prediksi k-NN (k = 3)
                 </span>
-                <span style="display:inline-flex; align-items:center; gap:0.4rem;">
-                    <span style="width:14px; height:14px; border-radius:4px; background:#FFEDD5; border:1px solid #FDBA74; display:inline-block;"></span>
+                <span style="display:inline-flex; align-items:center; gap:0.5rem;">
+                    <span style="width:18px; height:18px; border-radius:4px; background:#FFEDD5; border:1.5px solid #FDBA74; display:inline-block;"></span>
                     <b style="color:#9A3412;">Oranye</b> = Fallback (Rata-rata Platform Data Latih)
                 </span>
-                <span style="display:inline-flex; align-items:center; gap:0.4rem;">
-                    <span style="width:14px; height:14px; border-radius:4px; background:#FFFFFF; border:1px solid #CBD5E1; display:inline-block;"></span>
+                <span style="display:inline-flex; align-items:center; gap:0.5rem;">
+                    <span style="width:18px; height:18px; border-radius:4px; background:#FFFFFF; border:1.5px solid #CBD5E1; display:inline-block;"></span>
                     <b style="color:#64748B;">—</b> = Sudah Dinilai di Data Latih (Di-Mask)
                 </span>
             </div>
