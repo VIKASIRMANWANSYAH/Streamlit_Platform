@@ -837,6 +837,22 @@ def render_page_header(title: str, subtitle: str):
     )
 
 
+def sensor_nomor_hp(val) -> str:
+    """Menyensor nomor HP responden demi privasi (contoh: 081229943647 -> 0812******47)."""
+    if pd.isna(val):
+        return "—"
+    s = str(val).strip()
+    if not s or s.lower() in {"nan", "none", "-", "—"}:
+        return "—"
+    if s.endswith(".0") and s[:-2].isdigit():
+        s = s[:-2]
+    if len(s) >= 7:
+        return f"{s[:4]}{'*' * (len(s) - 6)}{s[-2:]}"
+    if len(s) >= 3:
+        return f"{s[:2]}{'*' * (len(s) - 2)}"
+    return "***"
+
+
 def render_note(text: str):
     """Menampilkan keterangan ringkas bergaya teks bersih (tanpa kotak biru)."""
     st.markdown(f'<p class="section-note">{text}</p>', unsafe_allow_html=True)
@@ -1314,6 +1330,9 @@ if menu == "1. Dataset & Preprocessing":
             f"(total <b>{n_raw} responden</b> sebelum pembersihan)."
         )
         df_raw_show = data["df_raw"].dropna(axis=1, how="all").copy()
+        for col in df_raw_show.columns:
+            if "nomor hp" in col.lower():
+                df_raw_show[col] = df_raw_show[col].map(sensor_nomor_hp)
         for col in df_raw_show.select_dtypes(include="object").columns:
             df_raw_show[col] = df_raw_show[col].astype(str).replace("nan", "—")
         df_raw_show.insert(0, "No", range(1, len(df_raw_show) + 1))
@@ -1326,6 +1345,9 @@ if menu == "1. Dataset & Preprocessing":
             f"dan pembersihan platform berulang ({n_raw - n_clean} data dihapus, tersisa <b>{n_clean} responden valid</b> R1–R306)."
         )
         df_clean_show = data["df_clean"].dropna(axis=1, how="all").copy()
+        for col in df_clean_show.columns:
+            if "nomor hp" in col.lower():
+                df_clean_show[col] = df_clean_show[col].map(sensor_nomor_hp)
         for col in df_clean_show.select_dtypes(include="object").columns:
             df_clean_show[col] = df_clean_show[col].astype(str).replace("nan", "—")
         df_clean_show.insert(0, "No", range(1, len(df_clean_show) + 1))
