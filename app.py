@@ -1376,14 +1376,6 @@ elif menu == "2. Proses Pemodelan":
         n_knn = int((data["df_sumber_ubcf"].to_numpy() == "k-NN").sum())
         n_fb = int((data["df_sumber_ubcf"].to_numpy() == "fallback").sum())
 
-        st.info(
-            "**Keterangan User-Based Collaborative Filtering (UBCF):** Kemiripan antar pengguna dihitung menggunakan "
-            "**Cosine Similarity** pada matriks rating data latih dengan syarat minimal **2 platform yang sama-sama "
-            "dinilai (|I_uv| ≥ 2)**; pasangan dengan kurang dari 2 platform bersama ditetapkan bernilai `0,0`. "
-            "Prediksi rating untuk platform kandidat yang belum dinilai menggunakan **k-Nearest Neighbors (k = 3)** "
-            "rata-rata berbobot dari maksimal 3 tetangga paling mirip. Apabila tidak ada tetangga yang memenuhi syarat, "
-            "sistem menerapkan **fallback** ke rata-rata rating platform pada data latih."
-        )
         u1, u2, u3, u4 = st.columns(4)
         u1.metric("Pasangan User Mirip (|I_uv| ≥ 2)", f"{pasangan_mirip}")
         u2.metric("User Memiliki Tetangga", f"{user_punya_tetangga}")
