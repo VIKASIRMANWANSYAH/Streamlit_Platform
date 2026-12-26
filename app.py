@@ -1258,6 +1258,14 @@ if menu == "1. Dataset & Preprocessing":
             fig.tight_layout()
             st.pyplot(fig)
             plt.close(fig)
+            top_p = counts.idxmax()
+            low_p = counts.idxmin()
+            st.info(
+                f"**Keterangan:** Grafik menampilkan jumlah responden valid yang pernah menilai masing-masing "
+                f"platform (total **{int(counts.sum())} rating**). Platform dengan penilai terbanyak adalah "
+                f"**{top_p} ({int(counts[top_p])} penilai)**, sedangkan paling sedikit adalah "
+                f"**{low_p} ({int(counts[low_p])} penilai)**, yang menunjukkan distribusi penggunaan platform belum merata."
+            )
 
         with col_g2:
             st.markdown("**Rata-rata 5 Konstruk Preferensi Responden**")
@@ -1274,6 +1282,14 @@ if menu == "1. Dataset & Preprocessing":
             fig2.tight_layout()
             st.pyplot(fig2)
             plt.close(fig2)
+            top_k = mean_k.idxmax()
+            low_k = mean_k.idxmin()
+            st.info(
+                f"**Keterangan:** Seluruh konstruk preferensi (**PE, EE, SI, FC, TR**) memiliki rata-rata tinggi "
+                f"(di atas `4,00` pada skala 1–5). Nilai tertinggi terdapat pada **{top_k} ({mean_k[top_k]:.2f})**, "
+                f"sedangkan terendah pada **{low_k} ({mean_k[low_k]:.2f})**, menunjukkan persepsi positif responden "
+                "terhadap manfaat, kemudahan, dukungan fasilitas, dan kepercayaan pada platform donasi digital."
+            )
 
     with tab3:
         st.subheader("Matriks Rating User-Item (Seluruh Data Valid)")
