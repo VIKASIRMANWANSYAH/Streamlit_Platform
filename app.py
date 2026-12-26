@@ -1335,7 +1335,7 @@ elif menu == "2. Proses Pemodelan":
     )
 
     with t_cbf:
-        st.subheader("1. Pembentukan Profil Preferensi Pengguna (User Profile)")
+        st.subheader("Pembentukan Profil Preferensi Pengguna (User Profile)")
         st.info(
             "**Keterangan:** Tahap pertama CBF adalah membentuk vektor profil preferensi setiap pengguna pada "
             "5 konstruk (**PE, EE, SI, FC, dan TR**). Nilai setiap konstruk diperoleh dari **rata-rata jawaban** "
@@ -1347,7 +1347,7 @@ elif menu == "2. Proses Pemodelan":
             width="stretch",
         )
 
-        st.subheader("2. Pembentukan Profil Representatif Platform (Platform Profile)")
+        st.subheader("Pembentukan Profil Representatif Platform (Platform Profile)")
         st.info(
             "**Keterangan:** Tahap kedua membentuk profil 7 platform dalam 5 konstruk yang sama dengan profil pengguna. "
             "Nilai tiap konstruk dihitung sebagai **rata-rata berbobot** dari profil seluruh pengguna yang pernah "
@@ -1371,7 +1371,7 @@ elif menu == "2. Proses Pemodelan":
             hide_index=True,
         )
 
-        st.subheader("3. Perhitungan Cosine Similarity & Skor CBF (Khusus Kandidat Baru)")
+        st.subheader("Perhitungan Cosine Similarity & Skor CBF (Khusus Kandidat Baru)")
         st.info(
             "**Keterangan:** Tahap ketiga mengukur tingkat kesesuaian antara vektor 5 konstruk **profil pengguna** "
             "dan **profil platform** menggunakan **Cosine Similarity** pada rentang `0` hingga `1` (semakin mendekati `1`, "
