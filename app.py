@@ -1681,31 +1681,41 @@ elif menu == "3. Sistem Rekomendasi":
         st.info(
             "**Petunjuk Pengisian Preferensi:**\n"
             "1. Klik masing-masing kelompok konstruk di bawah ini (**PE, EE, SI, FC, dan TR**) untuk membuka seluruh pernyataannya.\n"
-            "2. Baca tiap pernyataan, lalu geser angka **1 hingga 5** sesuai tingkat persetujuan Anda:\n"
+            "2. Baca tiap pernyataan, lalu **pilih angka 1 hingga 5** sesuai tingkat persetujuan Anda:\n"
             "   - **1 (Sangat Tidak Setuju):** pernyataan sama sekali tidak sesuai dengan kondisi atau pendapat Anda.\n"
             "   - **2 (Tidak Setuju):** pernyataan kurang sesuai dengan kondisi atau pendapat Anda.\n"
             "   - **3 (Netral):** ragu-ragu atau berada di tengah-tengah.\n"
             "   - **4 (Setuju):** pernyataan sesuai dengan kondisi atau pendapat Anda.\n"
             "   - **5 (Sangat Setuju):** pernyataan sangat sesuai dengan kondisi atau pendapat Anda.\n"
-            "3. Setelah seluruh konstruk diisi, lanjutkan ke bagian **C** lalu klik **Cari Rekomendasi Platform**."
+            "3. Setelah seluruh 19 pernyataan terisi, lanjutkan ke bagian **C** lalu klik **Cari Rekomendasi Platform**."
         )
         jawaban_item = {}
         jawaban_konstruk = {}
+        belum_diisi = []
         for k_code in KONSTRUK_ORDER:
             with st.expander(KONSTRUK_NAMA[k_code], expanded=(k_code == "PE")):
                 nilai_items = []
                 for kode_item, teks_item in PERTANYAAN_KONSTRUK[k_code]:
-                    val = st.slider(
+                    val = st.radio(
                         f"**{kode_item}** — {teks_item}",
-                        min_value=1,
-                        max_value=5,
-                        value=4,
-                        step=1,
-                        key=f"slider_{kode_item}",
+                        options=[1, 2, 3, 4, 5],
+                        index=None,
+                        horizontal=True,
+                        key=f"radio_{kode_item}",
                     )
-                    jawaban_item[kode_item] = int(val)
-                    nilai_items.append(val)
-                jawaban_konstruk[k_code] = float(np.mean(nilai_items))
+                    if val is None:
+                        jawaban_item[kode_item] = None
+                        belum_diisi.append(kode_item)
+                    else:
+                        jawaban_item[kode_item] = int(val)
+                        nilai_items.append(int(val))
+                if len(nilai_items) == len(PERTANYAAN_KONSTRUK[k_code]):
+                    jawaban_konstruk[k_code] = float(np.mean(nilai_items))
+                else:
+                    jawaban_konstruk[k_code] = None
+
+        terisi_cnt = 19 - len(belum_diisi)
+        st.caption(f"Status pengisian preferensi: **{terisi_cnt} / 19 pernyataan** terisi.")
 
         st.subheader("C. Riwayat Pengalaman Platform")
         platform_dipilih = st.multiselect(
@@ -1749,52 +1759,60 @@ elif menu == "3. Sistem Rekomendasi":
             klik_cari = st.button("Cari Rekomendasi Platform", type="primary", width="stretch")
 
         if klik_cari:
-            st.session_state["show_rec_baru"] = True
-            st.session_state["just_saved_msg"] = None
-
-            df_hasil_now, n_u_now, alpha_now, beta_now, ket_now, jml_tetangga_now = rekomendasi_pengguna_baru(
-                profil_baru=jawaban_konstruk,
-                rating_baru=rating_input,
-                platform_profiles=data["platform_profiles"],
-                data_latih=data["data_latih"],
-            )
-
-            if simpan_ke_riwayat and df_hasil_now is not None and not df_hasil_now.empty:
-                top3_names = list(df_hasil_now["Platform"].head(3))
-                rating_str = (
-                    ", ".join([f"{p}={rating_input[p]}" for p in PLATFORMS if p in rating_input])
-                    if rating_input
-                    else "Belum pernah (Cold-Start)"
+            if belum_diisi:
+                st.session_state["show_rec_baru"] = False
+                st.session_state["just_saved_msg"] = None
+                st.warning(
+                    f"Mohon lengkapi seluruh **19 pernyataan preferensi** terlebih dahulu sebelum mencari rekomendasi. "
+                    f"Masih belum diisi (**{len(belum_diisi)} item**): `{', '.join(belum_diisi)}`."
                 )
-                record = {
-                    "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    "Nama": nama_baru.strip() if nama_baru.strip() else "Anonim",
-                    "Nomor HP": hp_baru.strip() if hp_baru.strip() else "—",
-                    "Jenis Kelamin": jk_baru,
-                    "Usia": usia_baru,
-                    "Pekerjaan": pekerjaan_baru,
-                    **jawaban_item,
-                    "PE": round(jawaban_konstruk["PE"], 4),
-                    "EE": round(jawaban_konstruk["EE"], 4),
-                    "SI": round(jawaban_konstruk["SI"], 4),
-                    "FC": round(jawaban_konstruk["FC"], 4),
-                    "TR": round(jawaban_konstruk["TR"], 4),
-                    "n_u": n_u_now,
-                    "Platform & Rating": rating_str,
-                    "Bobot CBF (α)": alpha_now,
-                    "Bobot UBCF (β)": beta_now,
-                    "Top-1": top3_names[0] if len(top3_names) > 0 else "—",
-                    "Top-2": top3_names[1] if len(top3_names) > 1 else "—",
-                    "Top-3": top3_names[2] if len(top3_names) > 2 else "—",
-                    "Skor Hybrid Top-1": round(float(df_hasil_now.iloc[0]["Skor Hybrid"]), 4),
-                }
-                df_saved = simpan_riwayat_pengguna_baru(record)
-                st.session_state["just_saved_msg"] = (
-                    f"Data dan hasil rekomendasi atas nama **{record['Nama']}** berhasil disimpan ke "
-                    f"riwayat pengguna baru (total **{len(df_saved)}** data tersimpan)."
+            else:
+                st.session_state["show_rec_baru"] = True
+                st.session_state["just_saved_msg"] = None
+
+                df_hasil_now, n_u_now, alpha_now, beta_now, ket_now, jml_tetangga_now = rekomendasi_pengguna_baru(
+                    profil_baru=jawaban_konstruk,
+                    rating_baru=rating_input,
+                    platform_profiles=data["platform_profiles"],
+                    data_latih=data["data_latih"],
                 )
 
-        if st.session_state.get("show_rec_baru", False):
+                if simpan_ke_riwayat and df_hasil_now is not None and not df_hasil_now.empty:
+                    top3_names = list(df_hasil_now["Platform"].head(3))
+                    rating_str = (
+                        ", ".join([f"{p}={rating_input[p]}" for p in PLATFORMS if p in rating_input])
+                        if rating_input
+                        else "Belum pernah (Cold-Start)"
+                    )
+                    record = {
+                        "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        "Nama": nama_baru.strip() if nama_baru.strip() else "Anonim",
+                        "Nomor HP": hp_baru.strip() if hp_baru.strip() else "—",
+                        "Jenis Kelamin": jk_baru,
+                        "Usia": usia_baru,
+                        "Pekerjaan": pekerjaan_baru,
+                        **jawaban_item,
+                        "PE": round(jawaban_konstruk["PE"], 4),
+                        "EE": round(jawaban_konstruk["EE"], 4),
+                        "SI": round(jawaban_konstruk["SI"], 4),
+                        "FC": round(jawaban_konstruk["FC"], 4),
+                        "TR": round(jawaban_konstruk["TR"], 4),
+                        "n_u": n_u_now,
+                        "Platform & Rating": rating_str,
+                        "Bobot CBF (α)": alpha_now,
+                        "Bobot UBCF (β)": beta_now,
+                        "Top-1": top3_names[0] if len(top3_names) > 0 else "—",
+                        "Top-2": top3_names[1] if len(top3_names) > 1 else "—",
+                        "Top-3": top3_names[2] if len(top3_names) > 2 else "—",
+                        "Skor Hybrid Top-1": round(float(df_hasil_now.iloc[0]["Skor Hybrid"]), 4),
+                    }
+                    df_saved = simpan_riwayat_pengguna_baru(record)
+                    st.session_state["just_saved_msg"] = (
+                        f"Data dan hasil rekomendasi atas nama **{record['Nama']}** berhasil disimpan ke "
+                        f"riwayat pengguna baru (total **{len(df_saved)}** data tersimpan)."
+                    )
+
+        if st.session_state.get("show_rec_baru", False) and not belum_diisi:
             st.markdown("---")
             nama_tampil = nama_baru.strip() if nama_baru.strip() else "Pengguna Baru"
             st.subheader(f"Hasil Rekomendasi untuk {nama_tampil}")
