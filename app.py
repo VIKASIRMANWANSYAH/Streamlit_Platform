@@ -1326,54 +1326,28 @@ if menu == "1. Dataset & Preprocessing":
         st.dataframe(df_clean_show, width="stretch", height=320, hide_index=True)
 
         st.markdown("")
-        col_g1, col_g2 = st.columns(2)
-        with col_g1:
-            st.markdown("**Distribusi Jumlah Rating per Platform**")
-            counts = data["df_matriks"].notna().sum().reindex(PLATFORMS)
-            fig, ax = plt.subplots(figsize=(6.2, 3.8), dpi=150)
-            x_pos = np.arange(len(counts))
-            bars = ax.bar(x_pos, counts.values, color="#1E40AF", width=0.62, edgecolor="none")
-            ax.bar_label(bars, padding=4, fontsize=9, fontweight="bold", color="#0F172A")
-            ax.set_xticks(x_pos)
-            ax.set_xticklabels(counts.index, rotation=24, ha="right")
-            ax.set_ylabel("Jumlah Penilai", fontsize=9.5, color="#334155")
-            ax.set_ylim(0, max(counts.values) * 1.18)
-            style_axis(ax)
-            fig.tight_layout()
-            st.pyplot(fig)
-            plt.close(fig)
-            top_p = counts.idxmax()
-            low_p = counts.idxmin()
-            st.info(
-                f"**Keterangan:** Grafik menampilkan jumlah responden valid yang pernah menilai masing-masing "
-                f"platform (total **{int(counts.sum())} rating**). Platform dengan penilai terbanyak adalah "
-                f"**{top_p} ({int(counts[top_p])} penilai)**, sedangkan paling sedikit adalah "
-                f"**{low_p} ({int(counts[low_p])} penilai)**, yang menunjukkan distribusi penggunaan platform belum merata."
-            )
-
-        with col_g2:
-            st.markdown("**Rata-rata 5 Konstruk Preferensi Responden**")
-            mean_k = data["user_profiles"].mean()
-            fig2, ax2 = plt.subplots(figsize=(6.2, 3.8), dpi=150)
-            x_k = np.arange(len(mean_k))
-            bars2 = ax2.bar(x_k, mean_k.values, color="#2563EB", width=0.56, edgecolor="none")
-            ax2.bar_label(bars2, fmt="%.2f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
-            ax2.set_xticks(x_k)
-            ax2.set_xticklabels(mean_k.index)
-            ax2.set_ylabel("Rata-rata Skor (Skala 1–5)", fontsize=9.5, color="#334155")
-            ax2.set_ylim(0, 5.45)
-            style_axis(ax2)
-            fig2.tight_layout()
-            st.pyplot(fig2)
-            plt.close(fig2)
-            top_k = mean_k.idxmax()
-            low_k = mean_k.idxmin()
-            st.info(
-                f"**Keterangan:** Seluruh konstruk preferensi (**PE, EE, SI, FC, TR**) memiliki rata-rata tinggi "
-                f"(di atas `4,00` pada skala 1–5). Nilai tertinggi terdapat pada **{top_k} ({mean_k[top_k]:.2f})**, "
-                f"sedangkan terendah pada **{low_k} ({mean_k[low_k]:.2f})**, menunjukkan persepsi positif responden "
-                "terhadap manfaat, kemudahan, dukungan fasilitas, dan kepercayaan pada platform donasi digital."
-            )
+        st.subheader("Distribusi Jumlah Rating per Platform")
+        counts = data["df_matriks"].notna().sum().reindex(PLATFORMS)
+        fig, ax = plt.subplots(figsize=(8.2, 3.8), dpi=150)
+        x_pos = np.arange(len(counts))
+        bars = ax.bar(x_pos, counts.values, color="#1E40AF", width=0.56, edgecolor="none")
+        ax.bar_label(bars, padding=4, fontsize=9.5, fontweight="bold", color="#0F172A")
+        ax.set_xticks(x_pos)
+        ax.set_xticklabels(counts.index, rotation=15, ha="right")
+        ax.set_ylabel("Jumlah Penilai", fontsize=9.5, color="#334155")
+        ax.set_ylim(0, max(counts.values) * 1.18)
+        style_axis(ax)
+        fig.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
+        top_p = counts.idxmax()
+        low_p = counts.idxmin()
+        st.info(
+            f"**Keterangan:** Grafik menampilkan jumlah responden valid yang pernah menilai masing-masing "
+            f"platform (total **{int(counts.sum())} rating**). Platform dengan penilai terbanyak adalah "
+            f"**{top_p} ({int(counts[top_p])} penilai)**, sedangkan paling sedikit adalah "
+            f"**{low_p} ({int(counts[low_p])} penilai)**, yang menunjukkan distribusi penggunaan platform belum merata."
+        )
 
     with tab3:
         st.subheader("Matriks Rating User-Item (Seluruh Data Valid)")
