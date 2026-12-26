@@ -1412,14 +1412,15 @@ if menu == "1. Dataset & Preprocessing":
         n_uji = len(data["data_uji"])
         n_khusus_latih = n_clean - n_uji
         n_rating_latih = int(data["data_latih"].notna().sum().sum())
-        render_note(
-            f"Pembagian <i>Leave-One-Out</i> menyembunyikan 1 rating relevan (≥ 4) pada <b>{n_uji} pengguna uji</b> "
-            f"(minimal 2 rating), sementara <b>{n_khusus_latih} responden</b> lainnya menjadi pengguna khusus data latih."
-        )
         m1, m2, m3 = st.columns(3)
         m1.metric("Pengguna Uji (LOO)", f"{n_uji}")
         m2.metric("Pengguna Khusus Data Latih", f"{n_khusus_latih}")
         m3.metric("Total Rating Data Latih", f"{n_rating_latih}")
+        st.markdown("")
+        render_note(
+            f"Pembagian <i>Leave-One-Out</i> menyembunyikan 1 rating relevan (≥ 4) pada <b>{n_uji} pengguna uji</b> "
+            f"(minimal 2 rating), sementara <b>{n_khusus_latih} responden</b> lainnya menjadi pengguna khusus data latih."
+        )
 
         st.markdown("")
         col_sp1, col_sp2 = st.columns([1.25, 1.0])
