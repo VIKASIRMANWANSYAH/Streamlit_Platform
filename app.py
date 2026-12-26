@@ -158,10 +158,6 @@ CUSTOM_CSS = """
         border-radius: 9px;
         transition: all 0.16s ease;
     }
-    [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child,
-    [data-testid="stSidebar"] [role="radiogroup"] label > div:first-of-type {
-        display: none !important;
-    }
     [data-testid="stSidebar"] [role="radiogroup"] label p {
         color: #334155 !important;
         font-size: 0.87rem !important;
