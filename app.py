@@ -848,9 +848,7 @@ def sensor_nomor_hp(val) -> str:
         s = s[:-2]
     if len(s) >= 7:
         return f"{s[:4]}{'*' * (len(s) - 6)}{s[-2:]}"
-    if len(s) >= 3:
-        return f"{s[:2]}{'*' * (len(s) - 2)}"
-    return "***"
+    return "*" * len(s)
 
 
 def render_note(text: str):
