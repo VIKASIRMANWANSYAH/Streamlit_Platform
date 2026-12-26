@@ -1966,6 +1966,7 @@ elif menu == "3. Sistem Rekomendasi":
         col_info1, col_info2 = st.columns(2)
         with col_info1:
             st.markdown(f"**Profil 5 Konstruk — {selected_user}**")
+            st.caption("Rata-rata skor 5 konstruk (PE, EE, SI, FC, TR) sebagai vektor input CBF.")
             st.dataframe(
                 pd.DataFrame([u_prof]).style.format("{:.2f}"),
                 width="stretch",
@@ -1978,6 +1979,7 @@ elif menu == "3. Sistem Rekomendasi":
 
         with col_info2:
             st.markdown(f"**Riwayat Rating Data Latih — {selected_user}**")
+            st.caption("Platform yang sudah dinilai di data latih (dipakai untuk UBCF & di-mask dari rekomendasi).")
             if len(u_latih) > 0:
                 df_ul = pd.DataFrame({"Platform": u_latih.index, "Rating Latih": u_latih.values.astype(int)})
                 st.dataframe(df_ul, width="stretch", hide_index=True)
@@ -2002,6 +2004,7 @@ elif menu == "3. Sistem Rekomendasi":
             return f"{name}{mark}"
 
         st.subheader(f"Perbandingan Rekomendasi Top-3 — {selected_user}")
+        st.caption("Urutan 3 platform kandidat terbaik dari tiap skenario; tanda `[Data Uji]` menunjukkan kecocokan dengan item uji.")
         comp_df = pd.DataFrame(
             {
                 "Peringkat": ["Top-1", "Top-2", "Top-3"],
@@ -2014,6 +2017,7 @@ elif menu == "3. Sistem Rekomendasi":
 
         if item_u is not None:
             st.markdown("**Kecocokan Rekomendasi Top-3 dengan Data Uji**")
+            st.caption("Hasil evaluasi posisi item uji pada daftar Top-3 menggunakan Precision@3 dan NDCG@3.")
             match_rows = []
             for nama_sken, top3_list in [
                 ("Skenario 1 (CBF)", top3_cbf),
@@ -2046,6 +2050,7 @@ elif menu == "3. Sistem Rekomendasi":
             )
 
         st.subheader(f"Rincian Skor Kandidat Platform — {selected_user}")
+        st.caption("Detail skor mentah, normalisasi Min-Max (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
         detail_u = pd.DataFrame(
             {
                 "Platform": [x[0] for x in all_hyb],
