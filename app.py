@@ -146,17 +146,21 @@ CUSTOM_CSS = """
         margin-bottom: 0.45rem;
     }
     [data-testid="stSidebar"] [role="radiogroup"] {
-        gap: 0.25rem;
+        gap: 0.3rem;
+        width: 100%;
     }
     [data-testid="stSidebar"] [role="radiogroup"] label {
+        width: 100% !important;
+        box-sizing: border-box;
         background-color: #FFFFFF;
         border: 1px solid transparent;
-        padding: 0.46rem 0.8rem;
+        padding: 0.5rem 0.85rem;
         border-radius: 9px;
         transition: all 0.16s ease;
     }
-    [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {
-        display: none;
+    [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child,
+    [data-testid="stSidebar"] [role="radiogroup"] label > div:first-of-type {
+        display: none !important;
     }
     [data-testid="stSidebar"] [role="radiogroup"] label p {
         color: #334155 !important;
@@ -186,6 +190,7 @@ CUSTOM_CSS = """
         border: 1px solid #DBEAFE;
         border-radius: 11px;
         padding: 0.72rem 0.9rem;
+        margin-bottom: 0.65rem;
         font-size: 0.81rem;
     }
     .sidebar-stat-head {
@@ -556,15 +561,22 @@ CUSTOM_CSS = """
             padding-right: 0.9rem !important;
         }
         .top-brand-bar {
-            flex-direction: column-reverse;
+            flex-direction: column;
             align-items: flex-start;
             gap: 0.65rem;
             padding-bottom: 0.75rem;
             margin-bottom: 1rem;
         }
+        .top-brand-logo {
+            width: 100%;
+            display: flex;
+            justify-content: flex-start;
+        }
         .top-brand-logo img {
-            height: 36px;
-            max-width: 100%;
+            height: 32px !important;
+            width: auto !important;
+            max-width: 200px !important;
+            object-fit: contain !important;
         }
         .top-brand-crumb {
             font-size: 1.05rem;
