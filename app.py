@@ -1539,9 +1539,8 @@ elif menu == "2. Proses Pemodelan":
         with col_n1:
             st.subheader("Normalisasi Min-Max Skor CBF")
             st.info(
-                "**Keterangan:** Skor CBF mentah (Cosine Similarity) tiap pengguna (**R1–R20**) dinormalisasi "
-                "ke rentang `0,0000` hingga `1,0000` khusus pada platform kandidat baru (item data latih di-*mask* `—`). "
-                "Kandidat dengan skor CBF tertinggi bernilai `1,0000` dan terendah `0,0000` (atau `0,5000` bila seluruh kandidat bernilai sama)."
+                "Skor CBF tiap pengguna diubah ke skala **0–1** khusus kandidat baru "
+                "(tertinggi = `1`, terendah = `0`, item latih = `—`)."
             )
             st.dataframe(
                 style_matrix_table(data["norm_cbf"].head(20), "{:.4f}"),
@@ -1550,9 +1549,8 @@ elif menu == "2. Proses Pemodelan":
         with col_n2:
             st.subheader("Normalisasi Min-Max Skor UBCF")
             st.info(
-                "**Keterangan:** Skor prediksi UBCF (skala 1–5) tiap pengguna (**R1–R20**) dinormalisasi ke rentang "
-                "`0,0000` hingga `1,0000` khusus pada platform kandidat baru (item data latih di-*mask* `—`), "
-                "sehingga berada pada skala yang sama dengan skor CBF sebelum tahap penggabungan *Dynamic Weighting*."
+                "Skor prediksi UBCF (1–5) tiap pengguna diubah ke skala **0–1** khusus kandidat baru "
+                "agar setara dengan CBF (item latih = `—`)."
             )
             st.dataframe(
                 style_matrix_table(data["norm_ubcf"].head(20), "{:.4f}"),
@@ -1561,10 +1559,8 @@ elif menu == "2. Proses Pemodelan":
 
         st.subheader("Preview Skor Akhir Dynamic-Weight Hybrid")
         st.info(
-            "**Keterangan:** Tabel ini menampilkan skor akhir rekomendasi *Hybrid* untuk **20 responden pertama (R1–R20)** "
-            "yang dihitung dengan rumus `Skor Hybrid = α × CBF_norm + β × UBCF_norm` menggunakan bobot dinamis (**α** dan **β**) "
-            "sesuai jumlah rating latih (**n_u**) masing-masing pengguna. Tiga platform kandidat dengan skor tertinggi pada setiap baris "
-            "ditetapkan sebagai daftar rekomendasi utama (**Top-3**)."
+            "Skor akhir hasil penggabungan **`α × CBF_norm + β × UBCF_norm`** sesuai jumlah rating latih (**n_u**); "
+            "3 skor tertinggi per pengguna menjadi rekomendasi **Top-3**."
         )
         st.dataframe(
             style_matrix_table(data["score_hybrid"].head(20), "{:.4f}"),
