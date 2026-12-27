@@ -1737,13 +1737,13 @@ elif menu == "2. Proses Pemodelan":
 elif menu == "3. Sistem Rekomendasi":
     render_page_header(
         "Sistem Rekomendasi Platform Donasi Digital",
-        "Uji rekomendasi secara langsung untuk pengguna baru di luar dataset (cold-start maupun memiliki riwayat) serta inspeksi hasil rekomendasi responden dataset (R1–R306).",
+        "Uji rekomendasi secara langsung untuk pengguna baru di luar dataset (cold-start maupun memiliki riwayat) serta inspeksi hasil rekomendasi responden dataset.",
     )
 
     tab_baru, tab_dataset = st.tabs(
         [
             "Pengguna Baru (Di Luar Dataset)",
-            "Uji Responden Dataset (R1–R306)",
+            "Uji Responden Dataset",
         ]
     )
 
@@ -2342,14 +2342,14 @@ elif menu == "3. Sistem Rekomendasi":
 
 
     with tab_dataset:
-        st.subheader("Uji Responden Dataset (R1–R306)")
+        st.subheader("Uji Responden Dataset")
         st.markdown(
-            '<p class="section-note">Pilih ID responden (R1–R306) untuk melihat profil, rincian skor, hasil rekomendasi Top-3, serta kecocokannya dengan data uji.</p>',
+            '<p class="section-note">Pilih ID responden untuk melihat tahapan: (1) profil &amp; riwayat responden, (2) rincian skor kandidat platform, (3) perbandingan rekomendasi Top-3, dan (4) kecocokan dengan data uji.</p>',
             unsafe_allow_html=True,
         )
 
         selected_user = st.selectbox(
-            "Pilih ID Responden (R1–R306):",
+            "Pilih ID Responden:",
             options=data["user_ids"],
             index=0,
         )
