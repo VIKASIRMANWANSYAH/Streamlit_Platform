@@ -402,11 +402,23 @@ CUSTOM_CSS = """
     .stButton > button[kind="primary"] {
         background-color: #1D4ED8 !important;
         border: 1px solid #1D4ED8 !important;
+        color: #FFFFFF !important;
         border-radius: 9px !important;
         font-weight: 700 !important;
         padding: 0.55rem 1.2rem !important;
         box-shadow: 0 2px 8px rgba(29, 78, 216, 0.24) !important;
         transition: all 0.15s ease !important;
+    }
+    .stButton > button[kind="primary"] p,
+    .stButton > button[kind="primary"]:disabled p {
+        color: #FFFFFF !important;
+    }
+    .stButton > button[kind="primary"]:disabled {
+        background-color: #1D4ED8 !important;
+        border-color: #1D4ED8 !important;
+        color: #FFFFFF !important;
+        opacity: 0.58 !important;
+        cursor: not-allowed !important;
     }
     .stButton > button[kind="primary"]:hover {
         background-color: #1E40AF !important;
