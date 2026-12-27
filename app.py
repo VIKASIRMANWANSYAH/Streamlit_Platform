@@ -1513,18 +1513,18 @@ elif menu == "2. Proses Pemodelan":
         )
         st.markdown(
             """
-            <div style="display:flex; flex-wrap:wrap; gap:1.1rem; align-items:center; margin:0.4rem 0 0.85rem 0; font-size:0.96rem; font-weight:500; color:#1E293B;">
+            <div style="display:flex; flex-wrap:wrap; gap:1.1rem; align-items:center; margin:0.4rem 0 0.85rem 0; font-size:0.98rem; font-weight:500; color:#1E293B;">
                 <span style="display:inline-flex; align-items:center; gap:0.5rem;">
                     <span style="width:18px; height:18px; border-radius:4px; background:#DBEAFE; border:1.5px solid #93C5FD; display:inline-block;"></span>
-                    <b style="color:#1E3A8A;">Biru (1.000)</b> = Kemiripan dengan Diri Sendiri (Diagonal)
+                    <b style="color:#1E3A8A;">Biru</b> = Diri Sendiri (1.000)
                 </span>
                 <span style="display:inline-flex; align-items:center; gap:0.5rem;">
                     <span style="width:18px; height:18px; border-radius:4px; background:#DCFCE7; border:1.5px solid #86EFAC; display:inline-block;"></span>
-                    <b style="color:#166534;">Hijau (&gt; 0, mis. 0.994)</b> = Pasangan Pengguna Mirip (|I_uv| &ge; 2, Kandidat Tetangga)
+                    <b style="color:#166534;">Hijau</b> = User Mirip (|I_uv| &ge; 2)
                 </span>
                 <span style="display:inline-flex; align-items:center; gap:0.5rem;">
                     <span style="width:18px; height:18px; border-radius:4px; background:#FFFFFF; border:1.5px solid #CBD5E1; display:inline-block;"></span>
-                    <b style="color:#64748B;">Putih (0.000)</b> = Tidak Memenuhi Syarat (|I_uv| &lt; 2)
+                    <b style="color:#64748B;">Putih</b> = Tidak Mirip (0.000)
                 </span>
             </div>
             """,
