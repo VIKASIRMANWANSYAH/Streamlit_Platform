@@ -2358,7 +2358,7 @@ elif menu == "4. Evaluasi Model":
                 <div class="eval-row">
                     <span class="eval-label">Masuk Top-3</span>
                     <div class="eval-val-wrap">
-                        <span class="eval-val">{e1['hits']} / {e1['n_uji']} ({e1['hit_rate']:.2f}%)</span>
+                        <span class="eval-val">{e1['hits']} / {e1['n_uji']}</span>
                     </div>
                 </div>
                 <div class="eval-row">
@@ -2390,7 +2390,7 @@ elif menu == "4. Evaluasi Model":
                 <div class="eval-row">
                     <span class="eval-label">Masuk Top-3</span>
                     <div class="eval-val-wrap">
-                        <span class="eval-val">{e2['hits']} / {e2['n_uji']} ({e2['hit_rate']:.2f}%)</span>
+                        <span class="eval-val">{e2['hits']} / {e2['n_uji']}</span>
                     </div>
                 </div>
                 <div class="eval-row">
@@ -2422,7 +2422,7 @@ elif menu == "4. Evaluasi Model":
                 <div class="eval-row">
                     <span class="eval-label">Masuk Top-3</span>
                     <div class="eval-val-wrap">
-                        <span class="eval-val">{e3['hits']} / {e3['n_uji']} ({e3['hit_rate']:.2f}%)</span>
+                        <span class="eval-val">{e3['hits']} / {e3['n_uji']}</span>
                         <span class="eval-delta">{e3['hits'] - e2['hits']:+d} vs UBCF</span>
                     </div>
                 </div>
@@ -2454,7 +2454,6 @@ elif menu == "4. Evaluasi Model":
                 "Skenario 3 (Dynamic-Weight Hybrid)",
             ],
             "Jumlah Tepat Top-3": [e1["hits"], e2["hits"], e3["hits"]],
-            "Hit Rate@3 (%)": [e1["hit_rate"], e2["hit_rate"], e3["hit_rate"]],
             "Precision@3": [e1["precision_at_3"], e2["precision_at_3"], e3["precision_at_3"]],
             "NDCG@3": [e1["ndcg_at_3"], e2["ndcg_at_3"], e3["ndcg_at_3"]],
         }
@@ -2464,7 +2463,6 @@ elif menu == "4. Evaluasi Model":
     st.dataframe(
         df_perbandingan.style.format(
             {
-                "Hit Rate@3 (%)": "{:.2f}%",
                 "Precision@3": "{:.4f}",
                 "NDCG@3": "{:.4f}",
             }
