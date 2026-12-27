@@ -1611,7 +1611,9 @@ elif menu == "2. Proses Pemodelan":
         col_b1, col_b2 = st.columns([1.35, 1.0])
         with col_b1:
             st.dataframe(
-                df_aturan_bobot.style.format({"Bobot CBF (α)": "{:.2f}", "Bobot UBCF (β)": "{:.2f}"}),
+                df_aturan_bobot.drop(columns=["Jumlah Pengguna (Data Latih)"]).style.format(
+                    {"Bobot CBF (α)": "{:.2f}", "Bobot UBCF (β)": "{:.2f}"}
+                ),
                 width="stretch",
                 hide_index=True,
             )
