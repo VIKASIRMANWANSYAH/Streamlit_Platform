@@ -1707,28 +1707,30 @@ elif menu == "3. Sistem Rekomendasi":
             "yang paling sesuai dengan preferensi dan pengalaman Anda."
         )
 
+        form_ver = st.session_state.get("form_baru_ver", 0)
+
         st.subheader("A. Identitas Pengguna")
         id_c1, id_c2, id_c3 = st.columns([1.4, 1.2, 1.0])
         with id_c1:
             nama_baru = st.text_input(
                 "Nama",
                 placeholder="Contoh: Ahmad Fauzi (opsional)",
-                key="input_nama_baru",
+                key=f"input_nama_baru_{form_ver}",
             )
         with id_c2:
             hp_baru = st.text_input(
                 "Nomor HP (Opsional)",
                 placeholder="Contoh: 0812xxxxxxxx",
-                key="input_hp_baru",
+                key=f"input_hp_baru_{form_ver}",
             )
         with id_c3:
-            jk_baru = st.selectbox("Jenis Kelamin", options=OPSI_JK, index=0, key="input_jk_baru")
+            jk_baru = st.selectbox("Jenis Kelamin", options=OPSI_JK, index=0, key=f"input_jk_baru_{form_ver}")
 
         id_c4, id_c5 = st.columns(2)
         with id_c4:
-            usia_baru = st.selectbox("Usia", options=OPSI_USIA, index=1, key="input_usia_baru")
+            usia_baru = st.selectbox("Usia", options=OPSI_USIA, index=1, key=f"input_usia_baru_{form_ver}")
         with id_c5:
-            pekerjaan_baru = st.selectbox("Pekerjaan", options=OPSI_PEKERJAAN, index=1, key="input_kerja_baru")
+            pekerjaan_baru = st.selectbox("Pekerjaan", options=OPSI_PEKERJAAN, index=1, key=f"input_kerja_baru_{form_ver}")
         st.caption(
             "Catatan: Identitas hanya digunakan sebagai profil tampilan dan riwayat pencatatan — "
             "tidak memengaruhi perhitungan skor CBF, UBCF, maupun Dynamic Weighting."
@@ -1768,7 +1770,7 @@ elif menu == "3. Sistem Rekomendasi":
                         options=[1, 2, 3, 4, 5],
                         index=None,
                         horizontal=True,
-                        key=f"radio_{kode_item}",
+                        key=f"radio_{kode_item}_{form_ver}",
                     )
                     if val is None:
                         jawaban_item[kode_item] = None
@@ -1811,7 +1813,7 @@ elif menu == "3. Sistem Rekomendasi":
             options=PLATFORMS,
             default=[],
             max_selections=6,
-            key="ms_platform_baru",
+            key=f"ms_platform_baru_{form_ver}",
         )
 
         rating_input = {}
@@ -1825,7 +1827,7 @@ elif menu == "3. Sistem Rekomendasi":
                         options=[1, 2, 3, 4, 5],
                         index=None,
                         horizontal=True,
-                        key=f"rate_{p}",
+                        key=f"rate_{p}_{form_ver}",
                     )
                     if r_val is None:
                         rating_belum_diisi.append(p)
@@ -1852,8 +1854,6 @@ elif menu == "3. Sistem Rekomendasi":
 
         if klik_cari:
             if belum_diisi or rating_belum_diisi:
-                st.session_state["show_rec_baru"] = False
-                st.session_state["just_saved_msg"] = None
                 pesan_err = []
                 if belum_diisi:
                     pesan_err.append(
@@ -1865,9 +1865,6 @@ elif menu == "3. Sistem Rekomendasi":
                     )
                 st.warning("Mohon lengkapi terlebih dahulu: " + " serta ".join(pesan_err) + ".")
             else:
-                st.session_state["show_rec_baru"] = True
-                st.session_state["just_saved_msg"] = None
-
                 df_hasil_now, n_u_now, alpha_now, beta_now, ket_now, jml_tetangga_now = rekomendasi_pengguna_baru(
                     profil_baru=jawaban_konstruk,
                     rating_baru=rating_input,
@@ -1875,6 +1872,8 @@ elif menu == "3. Sistem Rekomendasi":
                     data_latih=data["data_latih"],
                 )
 
+                saved_msg_now = None
+                nama_tampil_now = nama_baru.strip() if nama_baru.strip() else "Pengguna Baru"
                 if simpan_ke_riwayat and df_hasil_now is not None and not df_hasil_now.empty:
                     top3_names = list(df_hasil_now["Platform"].head(3))
                     rating_str = (
@@ -1905,32 +1904,55 @@ elif menu == "3. Sistem Rekomendasi":
                         "Skor Hybrid Top-1": round(float(df_hasil_now.iloc[0]["Skor Hybrid"]), 4),
                     }
                     df_saved = simpan_riwayat_pengguna_baru(record)
-                    st.session_state["just_saved_msg"] = (
+                    saved_msg_now = (
                         f"Data dan hasil rekomendasi atas nama **{record['Nama']}** berhasil disimpan ke "
                         f"riwayat pengguna baru (total **{len(df_saved)}** data tersimpan)."
                     )
 
-        if st.session_state.get("show_rec_baru", False) and not belum_diisi and not rating_belum_diisi:
+                st.session_state["last_rec_result"] = {
+                    "nama": nama_tampil_now,
+                    "jk": jk_baru,
+                    "usia": usia_baru,
+                    "pekerjaan": pekerjaan_baru,
+                    "jawaban_konstruk": dict(jawaban_konstruk),
+                    "rating_input": dict(rating_input),
+                    "df_hasil": df_hasil_now,
+                    "n_u": n_u_now,
+                    "alpha": alpha_now,
+                    "beta": beta_now,
+                    "ket_bobot": ket_now,
+                    "jml_tetangga": jml_tetangga_now,
+                    "saved_msg": saved_msg_now,
+                }
+                st.session_state["form_baru_ver"] = form_ver + 1
+                st.rerun()
+
+        res_baru = st.session_state.get("last_rec_result")
+        if res_baru is not None:
             st.markdown("---")
-            nama_tampil = nama_baru.strip() if nama_baru.strip() else "Pengguna Baru"
+            nama_tampil = res_baru["nama"]
             st.subheader(f"Hasil Rekomendasi — {nama_tampil}")
-            st.caption(f"Profil Identitas: **{jk_baru}** | Usia **{usia_baru}** | Pekerjaan **{pekerjaan_baru}**")
-
-            if st.session_state.get("just_saved_msg"):
-                st.success(st.session_state["just_saved_msg"])
-
-            df_hasil, n_u, alpha, beta, ket_bobot, jml_tetangga = rekomendasi_pengguna_baru(
-                profil_baru=jawaban_konstruk,
-                rating_baru=rating_input,
-                platform_profiles=data["platform_profiles"],
-                data_latih=data["data_latih"],
+            st.caption(
+                f"Profil Identitas: **{res_baru['jk']}** | Usia **{res_baru['usia']}** | Pekerjaan **{res_baru['pekerjaan']}**"
             )
+
+            if res_baru.get("saved_msg"):
+                st.success(res_baru["saved_msg"])
+
+            df_hasil = res_baru["df_hasil"]
+            n_u = res_baru["n_u"]
+            alpha = res_baru["alpha"]
+            beta = res_baru["beta"]
+            ket_bobot = res_baru["ket_bobot"]
+            jml_tetangga = res_baru["jml_tetangga"]
+            res_konstruk = res_baru["jawaban_konstruk"]
+            res_rating = res_baru["rating_input"]
 
             col_b1, col_b2 = st.columns(2)
             with col_b1:
                 st.markdown(f"**Profil 5 Konstruk — {nama_tampil}**")
                 st.caption("Rata-rata skor 5 konstruk (PE, EE, SI, FC, TR) sebagai vektor input CBF.")
-                df_prof_baru = pd.DataFrame([jawaban_konstruk], index=[nama_tampil])[KONSTRUK_ORDER]
+                df_prof_baru = pd.DataFrame([res_konstruk], index=[nama_tampil])[KONSTRUK_ORDER]
                 st.dataframe(df_prof_baru.style.format("{:.2f}"), width="stretch")
                 teks_tetangga = (
                     f" Ditemukan **{jml_tetangga}** tetangga mirip (|I_uv| ≥ 2)."
@@ -1945,11 +1967,11 @@ elif menu == "3. Sistem Rekomendasi":
             with col_b2:
                 st.markdown(f"**Riwayat Rating Platform — {nama_tampil}**")
                 st.caption("Platform yang sudah dinilai pengguna (dipakai untuk UBCF & di-mask dari rekomendasi).")
-                if rating_input:
+                if res_rating:
                     df_rb = pd.DataFrame(
                         {
-                            "Platform": [p for p in PLATFORMS if p in rating_input],
-                            "Rating": [int(rating_input[p]) for p in PLATFORMS if p in rating_input],
+                            "Platform": [p for p in PLATFORMS if p in res_rating],
+                            "Rating": [int(res_rating[p]) for p in PLATFORMS if p in res_rating],
                         }
                     )
                     st.dataframe(df_rb, width="stretch", hide_index=True)
