@@ -1481,6 +1481,15 @@ elif menu == "2. Proses Pemodelan":
         )
 
     with t_ubcf:
+        st.subheader("Pembentukan User-Item Matrix")
+        render_note(
+            "Matriks rating data latih untuk 20 responden pertama (R1–R20) pada 7 platform kandidat sebagai dasar perhitungan kemiripan UBCF (biru = rating 1–5, tanda — = belum dinilai atau disembunyikan sebagai data uji)."
+        )
+        st.dataframe(
+            style_matrix_table(data["data_latih"].head(20), "{:.0f}"),
+            width="stretch",
+        )
+
         st.subheader("Preview Matriks Kemiripan Antar Pengguna")
         render_note(
             "Kemiripan pola rating untuk 20 responden pertama (R1–R20) berbasis Cosine Similarity dengan syarat minimal 2 platform bersama (|I_uv| ≥ 2; jika kurang = 0.000)."
