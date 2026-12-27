@@ -1360,7 +1360,6 @@ except FileNotFoundError as e:
 st.sidebar.markdown(
     """
     <div class="sidebar-brand">
-        <div class="sidebar-brand-eyebrow">Skripsi S1 Sistem Informasi</div>
         <div class="sidebar-brand-title">Sistem Rekomendasi Donasi</div>
         <div class="sidebar-brand-sub">Universitas Trunodjoyo Madura<br>Hybrid CBF &amp; UBCF</div>
     </div>
@@ -1392,7 +1391,6 @@ st.sidebar.markdown(
     """,
     unsafe_allow_html=True,
 )
-st.sidebar.caption("Skripsi S1 Sistem Informasi — Universitas Trunodjoyo Madura")
 
 
 # ==============================================================================
