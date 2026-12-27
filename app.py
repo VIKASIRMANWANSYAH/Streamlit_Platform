@@ -1471,8 +1471,8 @@ elif menu == "2. Proses Pemodelan":
             width="stretch",
         )
 
-        st.markdown("**Ringkasan Penilai per Platform pada Data Latih**")
-        st.caption(
+        st.subheader("Ringkasan Penilai per Platform pada Data Latih")
+        render_note(
             "Data pendukung pembentukan profil platform: Jumlah Penilai, Total Bobot Rating, dan Rata-rata Rating pada data latih."
         )
         st.dataframe(
