@@ -1491,20 +1491,6 @@ elif menu == "2. Proses Pemodelan":
         )
 
     with t_ubcf:
-        sim_tanpa_diag = data["sim_user"].to_numpy(dtype=float).copy()
-        np.fill_diagonal(sim_tanpa_diag, 0.0)
-        pasangan_mirip = int((np.triu(sim_tanpa_diag, k=1) > 0).sum())
-        user_punya_tetangga = int(((sim_tanpa_diag > 0).sum(axis=1) > 0).sum())
-        n_knn = int((data["df_sumber_ubcf"].to_numpy() == "k-NN").sum())
-        n_fb = int((data["df_sumber_ubcf"].to_numpy() == "fallback").sum())
-
-        u1, u2, u3, u4 = st.columns(4)
-        u1.metric("Pasangan User Mirip (|I_uv| ≥ 2)", f"{pasangan_mirip}")
-        u2.metric("User Memiliki Tetangga", f"{user_punya_tetangga}")
-        u3.metric("Prediksi via k-NN (k = 3)", f"{n_knn}")
-        u4.metric("Prediksi via Fallback", f"{n_fb}")
-
-        st.markdown("")
         st.subheader("Preview Matriks Kemiripan Antar Pengguna")
         render_note(
             "Kemiripan pola rating untuk 20 responden pertama (R1–R20) berbasis Cosine Similarity dengan syarat minimal 2 platform bersama (|I_uv| ≥ 2; jika kurang = 0.000)."
