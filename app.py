@@ -2339,10 +2339,9 @@ elif menu == "3. Sistem Rekomendasi":
 
 
     with tab_dataset:
-        st.write(
-            "Pilih salah satu ID responden (**R1–R306**) dari dataset survei untuk melihat profil 5 konstruk, "
-            "riwayat rating pada data latih, bobot dinamis, perbandingan Top-3 (**CBF vs UBCF vs Hybrid**), "
-            "serta kecocokannya dengan data uji (*Leave-One-Out*)."
+        st.markdown(
+            '<p class="section-note">Pilih ID responden (<b>R1–R306</b>) untuk melihat profil, rincian skor, hasil rekomendasi Top-3, serta kecocokannya dengan data uji.</p>',
+            unsafe_allow_html=True,
         )
 
         selected_user = st.selectbox(
