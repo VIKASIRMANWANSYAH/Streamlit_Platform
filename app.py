@@ -292,6 +292,50 @@ CUSTOM_CSS = """
     .section-guide li {
         margin-bottom: 0.18rem;
     }
+    .rated-plat-card {
+        background-color: #FFFFFF;
+        border: 1px solid #DBEAFE;
+        border-top: 3px solid #2563EB;
+        border-radius: 10px;
+        padding: 0.75rem 0.9rem;
+        margin-bottom: 0.35rem;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .rated-plat-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .rated-plat-name {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #0F172A;
+    }
+    .rated-plat-badge {
+        display: inline-block;
+        padding: 0.16rem 0.58rem;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        background-color: #EFF6FF;
+        color: #1D4ED8;
+        border: 1px solid #BFDBFE;
+        white-space: nowrap;
+    }
+    .rated-plat-bar {
+        width: 100%;
+        height: 5px;
+        background-color: #E2E8F0;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 0.55rem;
+    }
+    .rated-plat-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #1D4ED8, #3B82F6);
+        border-radius: 999px;
+    }
 
     /* =========================================================================
        KARTU METRIK KPI (PUTIH BERSIH, HALUS & TERSTRUKTUR)
@@ -1823,45 +1867,64 @@ elif menu == "3. Sistem Rekomendasi":
         plat_terpilih = None
         r_pilih = None
         if len(rating_input) < 6 and sisa_platform:
-            plat_terpilih = st.selectbox(
-                f"Pilih 1 platform yang pernah Anda gunakan ({len(rating_input)}/6 terisi; kosongkan jika belum pernah):",
-                options=sisa_platform,
-                index=None,
-                placeholder="Pilih 1 platform...",
-                key=f"sel_plat_baru_{form_ver}_{add_ver}",
-            )
-            if plat_terpilih is not None:
-                r_pilih = st.radio(
-                    f"Rating kepuasan **{plat_terpilih}** (1–5):",
-                    options=[1, 2, 3, 4, 5],
+            with st.container(border=True):
+                plat_terpilih = st.selectbox(
+                    f"Pilih 1 platform yang pernah Anda gunakan ({len(rating_input)}/6 terisi; kosongkan jika belum pernah):",
+                    options=sisa_platform,
                     index=None,
-                    horizontal=True,
-                    key=f"rad_plat_baru_{form_ver}_{add_ver}",
+                    placeholder="Pilih 1 platform...",
+                    key=f"sel_plat_baru_{form_ver}_{add_ver}",
                 )
-                col_add1, col_add2 = st.columns([1.2, 2.8])
-                with col_add1:
-                    if st.button(
-                        "Tambah Platform",
-                        disabled=(r_pilih is None),
-                        key=f"btn_add_plat_{form_ver}_{add_ver}",
-                        width="stretch",
-                    ):
-                        st.session_state[riw_key][plat_terpilih] = int(r_pilih)
-                        st.session_state[add_ver_key] = add_ver + 1
-                        st.rerun()
+                if plat_terpilih is not None:
+                    r_pilih = st.radio(
+                        f"Rating kepuasan **{plat_terpilih}** (1–5):",
+                        options=[1, 2, 3, 4, 5],
+                        index=None,
+                        horizontal=True,
+                        key=f"rad_plat_baru_{form_ver}_{add_ver}",
+                    )
+                    col_add1, col_add2 = st.columns([1.2, 2.8])
+                    with col_add1:
+                        if st.button(
+                            "Tambah Platform",
+                            type="primary",
+                            disabled=(r_pilih is None),
+                            key=f"btn_add_plat_{form_ver}_{add_ver}",
+                            width="stretch",
+                        ):
+                            st.session_state[riw_key][plat_terpilih] = int(r_pilih)
+                            st.session_state[add_ver_key] = add_ver + 1
+                            st.rerun()
         elif len(rating_input) >= 6:
             st.caption("Batas maksimal **6 platform** sudah tercapai (minimal 1 platform disisakan sebagai kandidat rekomendasi).")
 
         if rating_input:
             st.markdown("**Daftar Platform yang Sudah Dinilai:**")
-            for idx_riw, (p_added, r_added) in enumerate(list(rating_input.items()), start=1):
-                col_it1, col_it2 = st.columns([3.2, 0.8])
-                with col_it1:
-                    st.markdown(f"{idx_riw}. **{p_added}** — Rating kepuasan: **{r_added} / 5**")
-                with col_it2:
-                    if st.button("Hapus", key=f"btn_del_plat_{form_ver}_{p_added}", width="stretch"):
-                        del st.session_state[riw_key][p_added]
-                        st.rerun()
+            items_riw = list(rating_input.items())
+            for row_start in range(0, len(items_riw), 3):
+                row_slice = items_riw[row_start : row_start + 3]
+                cols_cards = st.columns(3)
+                for col_idx, (p_added, r_added) in enumerate(row_slice):
+                    num_idx = row_start + col_idx + 1
+                    pct_r = (r_added / 5.0) * 100.0
+                    with cols_cards[col_idx]:
+                        st.markdown(
+                            f"""
+                            <div class="rated-plat-card">
+                                <div class="rated-plat-top">
+                                    <span class="rated-plat-name">{num_idx}. {p_added}</span>
+                                    <span class="rated-plat-badge">Rating {r_added} / 5</span>
+                                </div>
+                                <div class="rated-plat-bar">
+                                    <div class="rated-plat-bar-fill" style="width: {pct_r:.0f}%;"></div>
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                        if st.button("Hapus", key=f"btn_del_plat_{form_ver}_{p_added}", width="stretch"):
+                            del st.session_state[riw_key][p_added]
+                            st.rerun()
 
         rating_belum_diisi = []
         if plat_terpilih is not None and r_pilih is None:
