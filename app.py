@@ -1948,6 +1948,7 @@ elif menu == "3. Sistem Rekomendasi":
             res_konstruk = res_baru["jawaban_konstruk"]
             res_rating = res_baru["rating_input"]
 
+            st.subheader(f"1. Profil & Riwayat Input — {nama_tampil}")
             col_b1, col_b2 = st.columns(2)
             with col_b1:
                 st.markdown(f"**Profil 5 Konstruk — {nama_tampil}**")
@@ -1986,8 +1987,69 @@ elif menu == "3. Sistem Rekomendasi":
                 top_ubcf_df = df_hasil.sort_values(by="Skor UBCF (Prediksi)", ascending=False, kind="mergesort").head(k_show)
                 top_hyb_df = df_hasil.head(k_show)
 
-                st.subheader(f"Perbandingan Rekomendasi Top-{k_show} — {nama_tampil}")
-                st.caption("Urutan platform kandidat terbaik dari masing-masing skenario (CBF, UBCF, dan Dynamic-Weight Hybrid).")
+                st.subheader(f"2. Rincian Skor Kandidat Platform — {nama_tampil}")
+                st.caption("Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
+                df_utama_baru = df_hasil[
+                    ["Peringkat", "Platform", "Skor CBF (Norm)", "Skor UBCF (Norm)", "Sumber UBCF", "Skor Hybrid"]
+                ].rename(columns={"Skor CBF (Norm)": "Skor CBF", "Skor UBCF (Norm)": "Skor UBCF"})
+                st.dataframe(
+                    df_utama_baru.style.format(
+                        {
+                            "Skor CBF": "{:.4f}",
+                            "Skor UBCF": "{:.4f}",
+                            "Skor Hybrid": "{:.4f}",
+                        }
+                    ),
+                    width="stretch",
+                    hide_index=True,
+                )
+                with st.expander("Lihat Detail Skor Mentah", expanded=False):
+                    df_mentah_baru = df_hasil[
+                        ["Peringkat", "Platform", "Skor CBF (Cosine)", "Skor UBCF (Prediksi)", "Sumber UBCF"]
+                    ].rename(columns={"Skor UBCF (Prediksi)": "Skor UBCF (Prediksi 1–5)"})
+                    st.dataframe(
+                        df_mentah_baru.style.format(
+                            {
+                                "Skor CBF (Cosine)": "{:.5f}",
+                                "Skor UBCF (Prediksi 1–5)": "{:.2f}",
+                            }
+                        ),
+                        width="stretch",
+                        hide_index=True,
+                    )
+
+                st.subheader(f"3. Rekomendasi Utama & Perbandingan Top-{k_show} — {nama_tampil}")
+                st.caption("Tiga platform teratas dari Skenario 3 (Dynamic-Weight Hybrid) beserta perbandingannya terhadap CBF dan UBCF.")
+                card_cols = st.columns(k_show)
+                medals = ["Peringkat 1", "Peringkat 2", "Peringkat 3"]
+                rank_cls = ["rank-1", "rank-2", "rank-3"]
+
+                for idx_c, (_, row_r) in enumerate(top_hyb_df.iterrows()):
+                    p_name = row_r["Platform"]
+                    pct = max(0.0, min(100.0, float(row_r["Skor Hybrid"]) * 100.0))
+                    with card_cols[idx_c]:
+                        st.markdown(
+                            f"""
+                            <div class="rec-card {rank_cls[idx_c]}">
+                                <div class="rec-card-top">
+                                    <span class="rec-rank-pill">{medals[idx_c]}</span>
+                                    <span class="rec-cat">{row_r['Kategori']}</span>
+                                </div>
+                                <div class="rec-title">{p_name}</div>
+                                <div class="rec-desc">{PLATFORM_INFO[p_name]['deskripsi']}</div>
+                                <div class="rec-score-row">
+                                    <span>Skor Hybrid</span>
+                                    <span class="rec-score-val">{row_r['Skor Hybrid']:.4f}</span>
+                                </div>
+                                <div class="rec-bar-bg">
+                                    <div class="rec-bar-fill" style="width: {pct:.1f}%;"></div>
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+                st.markdown("")
                 comp_baru_df = pd.DataFrame(
                     {
                         "Peringkat": [f"Top-{i + 1}" for i in range(k_show)],
@@ -2004,8 +2066,8 @@ elif menu == "3. Sistem Rekomendasi":
                 )
                 st.dataframe(comp_baru_df, width="stretch", hide_index=True)
 
-                st.markdown("**Kecocokan Rekomendasi Top-3 dengan Data Uji**")
-                st.caption("Pilih 1 platform kandidat sebagai acuan uji untuk melihat posisi kecocokan pada Top-3 menggunakan Precision@3 dan NDCG@3.")
+                st.subheader("4. Kecocokan Rekomendasi Top-3 dengan Data Uji")
+                st.caption("Pilih 1 platform dari Top-3 sebagai acuan uji untuk melihat posisi kecocokan menggunakan Precision@3 dan NDCG@3.")
                 opsi_uji_baru = list(top_hyb_df["Platform"])
                 item_uji_baru = st.selectbox(
                     "Pilih Item Uji (dari Top-3 Rekomendasi):",
@@ -2042,68 +2104,6 @@ elif menu == "3. Sistem Rekomendasi":
                         )
                     st.dataframe(
                         pd.DataFrame(match_baru_rows).style.format({"Precision@3": "{:.4f}", "NDCG@3": "{:.4f}"}),
-                        width="stretch",
-                        hide_index=True,
-                    )
-
-                st.subheader(f"Rekomendasi Utama (Top-{k_show} Platform Hybrid)")
-                card_cols = st.columns(k_show)
-                medals = ["Peringkat 1", "Peringkat 2", "Peringkat 3"]
-                rank_cls = ["rank-1", "rank-2", "rank-3"]
-
-                for idx_c, (_, row_r) in enumerate(top_hyb_df.iterrows()):
-                    p_name = row_r["Platform"]
-                    pct = max(0.0, min(100.0, float(row_r["Skor Hybrid"]) * 100.0))
-                    with card_cols[idx_c]:
-                        st.markdown(
-                            f"""
-                            <div class="rec-card {rank_cls[idx_c]}">
-                                <div class="rec-card-top">
-                                    <span class="rec-rank-pill">{medals[idx_c]}</span>
-                                    <span class="rec-cat">{row_r['Kategori']}</span>
-                                </div>
-                                <div class="rec-title">{p_name}</div>
-                                <div class="rec-desc">{PLATFORM_INFO[p_name]['deskripsi']}</div>
-                                <div class="rec-score-row">
-                                    <span>Skor Hybrid</span>
-                                    <span class="rec-score-val">{row_r['Skor Hybrid']:.4f}</span>
-                                </div>
-                                <div class="rec-bar-bg">
-                                    <div class="rec-bar-fill" style="width: {pct:.1f}%;"></div>
-                                </div>
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
-
-                st.markdown("")
-                st.subheader(f"Rincian Skor Kandidat Platform — {nama_tampil}")
-                st.caption("Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
-                df_utama_baru = df_hasil[
-                    ["Peringkat", "Platform", "Skor CBF (Norm)", "Skor UBCF (Norm)", "Sumber UBCF", "Skor Hybrid"]
-                ].rename(columns={"Skor CBF (Norm)": "Skor CBF", "Skor UBCF (Norm)": "Skor UBCF"})
-                st.dataframe(
-                    df_utama_baru.style.format(
-                        {
-                            "Skor CBF": "{:.4f}",
-                            "Skor UBCF": "{:.4f}",
-                            "Skor Hybrid": "{:.4f}",
-                        }
-                    ),
-                    width="stretch",
-                    hide_index=True,
-                )
-                with st.expander("Lihat Detail Skor Mentah", expanded=False):
-                    df_mentah_baru = df_hasil[
-                        ["Peringkat", "Platform", "Skor CBF (Cosine)", "Skor UBCF (Prediksi)", "Sumber UBCF"]
-                    ].rename(columns={"Skor UBCF (Prediksi)": "Skor UBCF (Prediksi 1–5)"})
-                    st.dataframe(
-                        df_mentah_baru.style.format(
-                            {
-                                "Skor CBF (Cosine)": "{:.5f}",
-                                "Skor UBCF (Prediksi 1–5)": "{:.2f}",
-                            }
-                        ),
                         width="stretch",
                         hide_index=True,
                     )
@@ -2201,6 +2201,7 @@ elif menu == "3. Sistem Rekomendasi":
         u_bobot = data["df_bobot"].set_index("User").loc[selected_user]
         uji_match = data["data_uji"][data["data_uji"]["user"] == selected_user]
 
+        st.subheader(f"1. Profil & Riwayat Responden — {selected_user}")
         col_info1, col_info2 = st.columns(2)
         with col_info1:
             st.markdown(f"**Profil 5 Konstruk — {selected_user}**")
@@ -2236,58 +2237,7 @@ elif menu == "3. Sistem Rekomendasi":
         top3_ubcf, _ = rank_top_k(data["raw_ubcf"].loc[selected_user], k=3)
         top3_hyb, all_hyb = rank_top_k(data["score_hybrid"].loc[selected_user], k=3)
 
-        def _fmt_item(pair, target):
-            name, score = pair
-            mark = " [Data Uji]" if (target is not None and name == target) else ""
-            return f"{name}{mark}"
-
-        st.subheader(f"Perbandingan Rekomendasi Top-3 — {selected_user}")
-        st.caption("Urutan 3 platform kandidat terbaik dari tiap skenario; tanda `[Data Uji]` menunjukkan kecocokan dengan item uji.")
-        comp_df = pd.DataFrame(
-            {
-                "Peringkat": ["Top-1", "Top-2", "Top-3"],
-                "Skenario 1 (CBF)": [f"{_fmt_item(x, item_u)} ({x[1]:.5f})" for x in top3_cbf],
-                "Skenario 2 (UBCF)": [f"{_fmt_item(x, item_u)} ({x[1]:.2f})" for x in top3_ubcf],
-                "Skenario 3 (Dynamic-Weight Hybrid)": [f"{_fmt_item(x, item_u)} ({x[1]:.4f})" for x in top3_hyb],
-            }
-        )
-        st.dataframe(comp_df, width="stretch", hide_index=True)
-
-        if item_u is not None:
-            st.markdown("**Kecocokan Rekomendasi Top-3 dengan Data Uji**")
-            st.caption("Hasil evaluasi posisi item uji pada daftar Top-3 menggunakan Precision@3 dan NDCG@3.")
-            match_rows = []
-            for nama_sken, top3_list in [
-                ("Skenario 1 (CBF)", top3_cbf),
-                ("Skenario 2 (UBCF)", top3_ubcf),
-                ("Skenario 3 (Dynamic-Weight Hybrid)", top3_hyb),
-            ]:
-                names_only = [x[0] for x in top3_list]
-                if item_u in names_only:
-                    pos = names_only.index(item_u) + 1
-                    status = f"Cocok (Peringkat {pos})"
-                    p3 = 1.0 / 3.0
-                    ndcg3 = float(1.0 / np.log2(pos + 1))
-                else:
-                    status = "Tidak Masuk Top-3"
-                    p3 = 0.0
-                    ndcg3 = 0.0
-                match_rows.append(
-                    {
-                        "Skenario": nama_sken,
-                        "Item Uji": item_u,
-                        "Status Kecocokan": status,
-                        "Precision@3": p3,
-                        "NDCG@3": ndcg3,
-                    }
-                )
-            st.dataframe(
-                pd.DataFrame(match_rows).style.format({"Precision@3": "{:.4f}", "NDCG@3": "{:.4f}"}),
-                width="stretch",
-                hide_index=True,
-            )
-
-        st.subheader(f"Rincian Skor Kandidat Platform — {selected_user}")
+        st.subheader(f"2. Rincian Skor Kandidat Platform — {selected_user}")
         st.caption("Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
         detail_u_utama = pd.DataFrame(
             {
@@ -2327,6 +2277,57 @@ elif menu == "3. Sistem Rekomendasi":
                         "Skor UBCF (Prediksi 1–5)": "{:.2f}",
                     }
                 ),
+                width="stretch",
+                hide_index=True,
+            )
+
+        def _fmt_item(pair, target):
+            name, score = pair
+            mark = " [Data Uji]" if (target is not None and name == target) else ""
+            return f"{name}{mark}"
+
+        st.subheader(f"3. Perbandingan Rekomendasi Top-3 — {selected_user}")
+        st.caption("Urutan 3 platform kandidat terbaik dari tiap skenario; tanda `[Data Uji]` menunjukkan kecocokan dengan item uji.")
+        comp_df = pd.DataFrame(
+            {
+                "Peringkat": ["Top-1", "Top-2", "Top-3"],
+                "Skenario 1 (CBF)": [f"{_fmt_item(x, item_u)} ({x[1]:.5f})" for x in top3_cbf],
+                "Skenario 2 (UBCF)": [f"{_fmt_item(x, item_u)} ({x[1]:.2f})" for x in top3_ubcf],
+                "Skenario 3 (Dynamic-Weight Hybrid)": [f"{_fmt_item(x, item_u)} ({x[1]:.4f})" for x in top3_hyb],
+            }
+        )
+        st.dataframe(comp_df, width="stretch", hide_index=True)
+
+        if item_u is not None:
+            st.subheader("4. Kecocokan Rekomendasi Top-3 dengan Data Uji")
+            st.caption("Hasil evaluasi posisi item uji pada daftar Top-3 menggunakan Precision@3 dan NDCG@3.")
+            match_rows = []
+            for nama_sken, top3_list in [
+                ("Skenario 1 (CBF)", top3_cbf),
+                ("Skenario 2 (UBCF)", top3_ubcf),
+                ("Skenario 3 (Dynamic-Weight Hybrid)", top3_hyb),
+            ]:
+                names_only = [x[0] for x in top3_list]
+                if item_u in names_only:
+                    pos = names_only.index(item_u) + 1
+                    status = f"Cocok (Peringkat {pos})"
+                    p3 = 1.0 / 3.0
+                    ndcg3 = float(1.0 / np.log2(pos + 1))
+                else:
+                    status = "Tidak Masuk Top-3"
+                    p3 = 0.0
+                    ndcg3 = 0.0
+                match_rows.append(
+                    {
+                        "Skenario": nama_sken,
+                        "Item Uji": item_u,
+                        "Status Kecocokan": status,
+                        "Precision@3": p3,
+                        "NDCG@3": ndcg3,
+                    }
+                )
+            st.dataframe(
+                pd.DataFrame(match_rows).style.format({"Precision@3": "{:.4f}", "NDCG@3": "{:.4f}"}),
                 width="stretch",
                 hide_index=True,
             )
