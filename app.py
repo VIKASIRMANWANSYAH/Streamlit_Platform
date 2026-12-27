@@ -1792,8 +1792,8 @@ elif menu == "3. Sistem Rekomendasi":
             <div class="section-guide">
                 <b>Petunjuk Pengisian Riwayat Platform:</b>
                 <ol>
-                    <li>Pilih platform donasi digital yang pernah Anda gunakan pada daftar di bawah (maksimal 6 platform; <b>kosongkan jika belum pernah</b> menggunakan platform apa pun).</li>
-                    <li>Untuk setiap platform yang dipilih, <b>pilih angka 1 hingga 5</b> sesuai tingkat kepuasan Anda:
+                    <li>Pilih <b>1 platform</b> donasi digital yang pernah Anda gunakan pada daftar di bawah (<b>kosongkan jika belum pernah</b> menggunakan platform apa pun).</li>
+                    <li>Pilih <b>rating kepuasan 1 hingga 5</b> untuk platform tersebut, lalu klik <b>Tambah Platform</b> agar dapat memilih platform berikutnya (maksimal 6 platform):
                         <ul>
                             <li><b>1 (Sangat Tidak Puas):</b> pengalaman penggunaan sangat kurang memuaskan.</li>
                             <li><b>2 (Tidak Puas):</b> pengalaman penggunaan kurang memuaskan.</li>
@@ -1808,34 +1808,67 @@ elif menu == "3. Sistem Rekomendasi":
             """,
             unsafe_allow_html=True,
         )
-        platform_dipilih = st.multiselect(
-            "Pilih platform yang pernah Anda gunakan (maksimal 6 platform; kosongkan jika belum pernah):",
-            options=PLATFORMS,
-            default=[],
-            max_selections=6,
-            key=f"ms_platform_baru_{form_ver}",
-        )
 
-        rating_input = {}
+        riw_key = f"riwayat_input_baru_{form_ver}"
+        add_ver_key = f"add_plat_ver_{form_ver}"
+        if riw_key not in st.session_state:
+            st.session_state[riw_key] = {}
+        if add_ver_key not in st.session_state:
+            st.session_state[add_ver_key] = 0
+
+        rating_input = dict(st.session_state[riw_key])
+        add_ver = st.session_state[add_ver_key]
+        sisa_platform = [p for p in PLATFORMS if p not in rating_input]
+
+        plat_terpilih = None
+        r_pilih = None
+        if len(rating_input) < 6 and sisa_platform:
+            plat_terpilih = st.selectbox(
+                f"Pilih 1 platform yang pernah Anda gunakan ({len(rating_input)}/6 terisi; kosongkan jika belum pernah):",
+                options=sisa_platform,
+                index=None,
+                placeholder="Pilih 1 platform...",
+                key=f"sel_plat_baru_{form_ver}_{add_ver}",
+            )
+            if plat_terpilih is not None:
+                r_pilih = st.radio(
+                    f"Rating kepuasan **{plat_terpilih}** (1–5):",
+                    options=[1, 2, 3, 4, 5],
+                    index=None,
+                    horizontal=True,
+                    key=f"rad_plat_baru_{form_ver}_{add_ver}",
+                )
+                col_add1, col_add2 = st.columns([1.2, 2.8])
+                with col_add1:
+                    if st.button(
+                        "Tambah Platform",
+                        disabled=(r_pilih is None),
+                        key=f"btn_add_plat_{form_ver}_{add_ver}",
+                        width="stretch",
+                    ):
+                        st.session_state[riw_key][plat_terpilih] = int(r_pilih)
+                        st.session_state[add_ver_key] = add_ver + 1
+                        st.rerun()
+        elif len(rating_input) >= 6:
+            st.caption("Batas maksimal **6 platform** sudah tercapai (minimal 1 platform disisakan sebagai kandidat rekomendasi).")
+
+        if rating_input:
+            st.markdown("**Daftar Platform yang Sudah Dinilai:**")
+            for idx_riw, (p_added, r_added) in enumerate(list(rating_input.items()), start=1):
+                col_it1, col_it2 = st.columns([3.2, 0.8])
+                with col_it1:
+                    st.markdown(f"{idx_riw}. **{p_added}** — Rating kepuasan: **{r_added} / 5**")
+                with col_it2:
+                    if st.button("Hapus", key=f"btn_del_plat_{form_ver}_{p_added}", width="stretch"):
+                        del st.session_state[riw_key][p_added]
+                        st.rerun()
+
         rating_belum_diisi = []
-        if platform_dipilih:
-            cols_r = st.columns(min(len(platform_dipilih), 3))
-            for idx_p, p in enumerate(platform_dipilih):
-                with cols_r[idx_p % 3]:
-                    r_val = st.radio(
-                        f"Rating kepuasan **{p}** (1–5):",
-                        options=[1, 2, 3, 4, 5],
-                        index=None,
-                        horizontal=True,
-                        key=f"rate_{p}_{form_ver}",
-                    )
-                    if r_val is None:
-                        rating_belum_diisi.append(p)
-                    else:
-                        rating_input[p] = int(r_val)
+        if plat_terpilih is not None and r_pilih is None:
+            rating_belum_diisi.append(plat_terpilih)
 
         # Pratinjau singkat bobot dinamis yang akan aktif
-        n_u_preview = len(platform_dipilih)
+        n_u_preview = len(rating_input) + (1 if (plat_terpilih is not None and r_pilih is not None) else 0)
         a_prev, b_prev, ket_prev = tentukan_bobot(n_u_preview)
         st.caption(
             f"Pratinjau Bobot Dinamis: `n_u = {n_u_preview}` → **α (CBF) = {a_prev:.2f}**, "
@@ -1853,6 +1886,8 @@ elif menu == "3. Sistem Rekomendasi":
             klik_cari = st.button("Cari Rekomendasi Platform", type="primary", width="stretch")
 
         if klik_cari:
+            if plat_terpilih is not None and r_pilih is not None:
+                rating_input[plat_terpilih] = int(r_pilih)
             if belum_diisi or rating_belum_diisi:
                 pesan_err = []
                 if belum_diisi:
