@@ -2345,12 +2345,11 @@ elif menu == "3. Sistem Rekomendasi":
             "serta kecocokannya dengan data uji (*Leave-One-Out*)."
         )
 
-        col_sel1, col_sel2 = st.columns([1.2, 2.0])
-        with col_sel1:
-            filter_uji_only = st.checkbox("Tampilkan hanya Pengguna Uji (187 responden)", value=False)
-        opsi_user = list(data["data_uji"]["user"]) if filter_uji_only else data["user_ids"]
-        with col_sel2:
-            selected_user = st.selectbox("Pilih ID Responden:", options=opsi_user, index=0)
+        selected_user = st.selectbox(
+            "Pilih ID Responden (R1–R306):",
+            options=data["user_ids"],
+            index=0,
+        )
 
         u_prof = data["user_profiles"].loc[selected_user]
         u_latih = data["data_latih"].loc[selected_user].dropna()
