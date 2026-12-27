@@ -1919,20 +1919,9 @@ elif menu == "3. Sistem Rekomendasi":
             if st.session_state.get("just_saved_msg"):
                 st.success(st.session_state["just_saved_msg"])
 
-            st.markdown("#### 1. Ringkasan Profil Preferensi Pengguna (Skala 1–5)")
-            render_note(
-                "Rata-rata jawaban 19 pernyataan pada 5 konstruk yang membentuk vektor profil preferensi pengguna untuk perhitungan CBF."
-            )
-            label_konstruk_ringkas = {
-                "PE": "PE (Manfaat)",
-                "EE": "EE (Kemudahan)",
-                "SI": "SI (Pengaruh Sosial)",
-                "FC": "FC (Fasilitas)",
-                "TR": "TR (Kepercayaan)",
-            }
             p_cols = st.columns(5)
             for idx_k, k_code in enumerate(KONSTRUK_ORDER):
-                p_cols[idx_k].metric(label_konstruk_ringkas[k_code], f"{jawaban_konstruk[k_code]:.2f}")
+                p_cols[idx_k].metric(f"Rata-rata {k_code}", f"{jawaban_konstruk[k_code]:.2f}")
 
             df_hasil, n_u, alpha, beta, ket_bobot, jml_tetangga = rekomendasi_pengguna_baru(
                 profil_baru=jawaban_konstruk,
@@ -1941,33 +1930,17 @@ elif menu == "3. Sistem Rekomendasi":
                 data_latih=data["data_latih"],
             )
 
-            st.markdown("#### 2. Aturan Bobot Dinamis & Platform yang Di-Mask")
-            if rating_input:
-                daftar_masked = ", ".join([f"**{p}** (rating {rating_input[p]})" for p in PLATFORMS if p in rating_input])
-                teks_riwayat = f"Platform sudah dinilai (`n_u = {n_u}`): {daftar_masked} — **dikecualikan (di-mask)** agar tidak direkomendasikan ulang."
-            else:
-                teks_riwayat = "Platform sudah dinilai (`n_u = 0`): **belum ada (Cold-Start)** — seluruh 7 platform menjadi kandidat rekomendasi."
-
-            teks_tetangga = (
-                f" Ditemukan **{jml_tetangga}** pengguna mirip (|I_uv| ≥ 2) di data latih."
-                if n_u >= 2
-                else ""
-            )
             st.info(
-                f"{teks_riwayat}\n\n"
-                f"**Bobot Dinamis Aktif:** **CBF (α) = {alpha:.2f} ({int(alpha * 100)}%)** | "
-                f"**UBCF (β) = {beta:.2f} ({int(beta * 100)}%)** — *{ket_bobot}*.{teks_tetangga}\n\n"
-                f"**Rumus Skor Akhir:** `Skor Hybrid = {alpha:.2f} × CBF_norm + {beta:.2f} × UBCF_norm`"
+                f"**Bobot Dinamis Aktif:** Jumlah platform dinilai `n_u = {n_u}` → "
+                f"**Bobot CBF (α) = {alpha:.2f}** | **Bobot UBCF (β) = {beta:.2f}** — *{ket_bobot}*."
+                + (f" Ditemukan **{jml_tetangga}** pengguna mirip (|I_uv| ≥ 2) di data latih." if n_u >= 2 else "")
             )
 
             if df_hasil is None or df_hasil.empty:
                 st.warning("Seluruh 7 platform kandidat sudah pernah Anda nilai, sehingga tidak ada kandidat baru untuk direkomendasikan.")
             else:
                 top3 = df_hasil.head(3)
-                st.markdown("#### 3. Rekomendasi Utama (Top-3 Platform)")
-                render_note(
-                    "Tiga platform kandidat baru dengan Skor Hybrid tertinggi — dilengkapi kontribusi skor CBF dan UBCF pada masing-masing kartu."
-                )
+                st.markdown("### Rekomendasi Utama (Top-3 Platform)")
                 card_cols = st.columns(len(top3))
                 medals = ["Peringkat 1", "Peringkat 2", "Peringkat 3"]
                 rank_cls = ["rank-1", "rank-2", "rank-3"]
@@ -1992,30 +1965,15 @@ elif menu == "3. Sistem Rekomendasi":
                                 <div class="rec-bar-bg">
                                     <div class="rec-bar-fill" style="width: {pct:.1f}%;"></div>
                                 </div>
-                                <div style="margin-top:0.55rem; font-size:0.76rem; color:#475569; display:flex; justify-content:space-between;">
-                                    <span>CBF: <b>{row_r['Skor CBF (Norm)']:.4f}</b> ({int(alpha * 100)}%)</span>
-                                    <span>UBCF: <b>{row_r['Skor UBCF (Norm)']:.4f}</b> ({int(beta * 100)}%)</span>
-                                </div>
                             </div>
                             """,
                             unsafe_allow_html=True,
                         )
 
                 st.markdown("")
-                st.markdown("#### 4. Rincian Perhitungan Seluruh Platform Kandidat")
-                render_note(
-                    f"Perbandingan lengkap seluruh <b>{len(df_hasil)} platform kandidat baru</b> dari skor mentah, normalisasi Min-Max (0–1), "
-                    "sumber prediksi UBCF, hingga Skor Hybrid. Baris berwarna biru menandakan <b>Top-3 rekomendasi utama</b>."
-                )
-                df_tbl_hasil = df_hasil.drop(columns=["Kategori"]).copy()
-
-                def _highlight_top3(row):
-                    if int(row["Peringkat"]) <= 3:
-                        return ["background-color: #EFF6FF; color: #1E3A8A; font-weight: 600;"] * len(row)
-                    return ["background-color: #FFFFFF; color: #334155;"] * len(row)
-
+                st.markdown("### Rincian Perhitungan Seluruh Platform Kandidat")
                 st.dataframe(
-                    df_tbl_hasil.style.apply(_highlight_top3, axis=1).format(
+                    df_hasil.drop(columns=["Kategori"]).style.format(
                         {
                             "Skor CBF (Cosine)": "{:.5f}",
                             "Skor CBF (Norm)": "{:.4f}",
