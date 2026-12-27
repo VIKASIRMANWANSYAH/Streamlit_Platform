@@ -908,6 +908,23 @@ def style_ubcf_table(df_ubcf: pd.DataFrame, df_sumber: pd.DataFrame, fmt: str = 
     return df_str.style.apply(_apply_styles, axis=None)
 
 
+def style_sim_table(df_sim: pd.DataFrame):
+    """Mewarnai matriks kemiripan user: biru = diagonal diri sendiri (1.000), hijau = mirip antar user (> 0), putih = 0.000."""
+    df_str = df_sim.map(lambda v: f"{v:.3f}")
+
+    def _apply_styles(_df):
+        styles = pd.DataFrame("background-color: #FFFFFF; color: #94A3B8;", index=_df.index, columns=_df.columns)
+        for r in _df.index:
+            for c in _df.columns:
+                if r == c:
+                    styles.loc[r, c] = "background-color: #DBEAFE; color: #1E3A8A; font-weight: 700;"
+                elif float(df_sim.loc[r, c]) > 0:
+                    styles.loc[r, c] = "background-color: #DCFCE7; color: #166534; font-weight: 700;"
+        return styles
+
+    return df_str.style.apply(_apply_styles, axis=None)
+
+
 def style_axis(ax):
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -1494,8 +1511,27 @@ elif menu == "2. Proses Pemodelan":
         render_note(
             "Kemiripan pola rating untuk 20 responden pertama (R1–R20) berbasis Cosine Similarity dengan syarat minimal 2 platform bersama (|I_uv| ≥ 2; jika kurang = 0.000)."
         )
+        st.markdown(
+            """
+            <div style="display:flex; flex-wrap:wrap; gap:1.1rem; align-items:center; margin:0.4rem 0 0.85rem 0; font-size:0.96rem; font-weight:500; color:#1E293B;">
+                <span style="display:inline-flex; align-items:center; gap:0.5rem;">
+                    <span style="width:18px; height:18px; border-radius:4px; background:#DBEAFE; border:1.5px solid #93C5FD; display:inline-block;"></span>
+                    <b style="color:#1E3A8A;">Biru (1.000)</b> = Kemiripan dengan Diri Sendiri (Diagonal)
+                </span>
+                <span style="display:inline-flex; align-items:center; gap:0.5rem;">
+                    <span style="width:18px; height:18px; border-radius:4px; background:#DCFCE7; border:1.5px solid #86EFAC; display:inline-block;"></span>
+                    <b style="color:#166534;">Hijau (&gt; 0, mis. 0.994)</b> = Pasangan Pengguna Mirip (|I_uv| &ge; 2, Kandidat Tetangga)
+                </span>
+                <span style="display:inline-flex; align-items:center; gap:0.5rem;">
+                    <span style="width:18px; height:18px; border-radius:4px; background:#FFFFFF; border:1.5px solid #CBD5E1; display:inline-block;"></span>
+                    <b style="color:#64748B;">Putih (0.000)</b> = Tidak Memenuhi Syarat (|I_uv| &lt; 2)
+                </span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         st.dataframe(
-            data["sim_user"].iloc[:20, :20].style.format("{:.3f}"),
+            style_sim_table(data["sim_user"].iloc[:20, :20]),
             width="stretch",
         )
 
