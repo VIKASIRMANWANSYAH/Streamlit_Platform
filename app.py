@@ -1951,7 +1951,7 @@ elif menu == "3. Sistem Rekomendasi":
             col_b1, col_b2 = st.columns(2)
             with col_b1:
                 st.markdown(f"**Profil 5 Konstruk — {nama_tampil}**")
-                st.caption("Rata-rata skor 5 konstruk (PE, EE, SI, FC, TR) sebagai vektor input CBF.")
+                st.caption("Rata-rata 5 konstruk (PE, EE, SI, FC, TR) untuk input CBF.")
                 df_prof_baru = pd.DataFrame([res_konstruk], index=[nama_tampil])[KONSTRUK_ORDER]
                 st.dataframe(df_prof_baru.style.format("{:.2f}"), width="stretch")
                 teks_tetangga = (
@@ -1966,7 +1966,7 @@ elif menu == "3. Sistem Rekomendasi":
 
             with col_b2:
                 st.markdown(f"**Riwayat Rating Platform — {nama_tampil}**")
-                st.caption("Platform yang sudah dinilai pengguna (dipakai untuk UBCF & di-mask dari rekomendasi).")
+                st.caption("Platform yang sudah dinilai (untuk UBCF & di-mask).")
                 if res_rating:
                     df_rb = pd.DataFrame(
                         {
@@ -2189,7 +2189,7 @@ elif menu == "3. Sistem Rekomendasi":
         col_info1, col_info2 = st.columns(2)
         with col_info1:
             st.markdown(f"**Profil 5 Konstruk — {selected_user}**")
-            st.caption("Rata-rata skor 5 konstruk (PE, EE, SI, FC, TR) sebagai vektor input CBF.")
+            st.caption("Rata-rata 5 konstruk (PE, EE, SI, FC, TR) untuk input CBF.")
             st.dataframe(
                 pd.DataFrame([u_prof]).style.format("{:.2f}"),
                 width="stretch",
@@ -2202,7 +2202,7 @@ elif menu == "3. Sistem Rekomendasi":
 
         with col_info2:
             st.markdown(f"**Riwayat Rating Data Latih — {selected_user}**")
-            st.caption("Platform yang sudah dinilai di data latih (dipakai untuk UBCF & di-mask dari rekomendasi).")
+            st.caption("Platform yang sudah dinilai di data latih (UBCF & di-mask).")
             if len(u_latih) > 0:
                 df_ul = pd.DataFrame({"Platform": u_latih.index, "Rating Latih": u_latih.values.astype(int)})
                 st.dataframe(df_ul, width="stretch", hide_index=True)
