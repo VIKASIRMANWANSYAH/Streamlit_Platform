@@ -1757,8 +1757,8 @@ elif menu == "3. Sistem Rekomendasi":
         id_c1, id_c2, id_c3 = st.columns([1.4, 1.2, 1.0])
         with id_c1:
             nama_baru = st.text_input(
-                "Nama",
-                placeholder="Contoh: Ahmad Fauzi (opsional)",
+                "Nama *",
+                placeholder="Contoh: Ahmad Fauzi",
                 key=f"input_nama_baru_{form_ver}",
             )
         with id_c2:
@@ -1768,15 +1768,33 @@ elif menu == "3. Sistem Rekomendasi":
                 key=f"input_hp_baru_{form_ver}",
             )
         with id_c3:
-            jk_baru = st.selectbox("Jenis Kelamin", options=OPSI_JK, index=0, key=f"input_jk_baru_{form_ver}")
+            jk_baru = st.selectbox(
+                "Jenis Kelamin *",
+                options=OPSI_JK,
+                index=None,
+                placeholder="Pilih jenis kelamin...",
+                key=f"input_jk_baru_{form_ver}",
+            )
 
         id_c4, id_c5 = st.columns(2)
         with id_c4:
-            usia_baru = st.selectbox("Usia", options=OPSI_USIA, index=1, key=f"input_usia_baru_{form_ver}")
+            usia_baru = st.selectbox(
+                "Usia *",
+                options=OPSI_USIA,
+                index=None,
+                placeholder="Pilih rentang usia...",
+                key=f"input_usia_baru_{form_ver}",
+            )
         with id_c5:
-            pekerjaan_baru = st.selectbox("Pekerjaan", options=OPSI_PEKERJAAN, index=1, key=f"input_kerja_baru_{form_ver}")
+            pekerjaan_baru = st.selectbox(
+                "Pekerjaan *",
+                options=OPSI_PEKERJAAN,
+                index=None,
+                placeholder="Pilih pekerjaan...",
+                key=f"input_kerja_baru_{form_ver}",
+            )
         st.caption(
-            "Catatan: Identitas hanya digunakan sebagai profil tampilan dan riwayat pencatatan — "
+            "Catatan: Tanda (*) wajib diisi. Identitas hanya digunakan sebagai profil tampilan dan riwayat pencatatan — "
             "tidak memengaruhi perhitungan skor CBF, UBCF, maupun Dynamic Weighting."
         )
 
@@ -1951,8 +1969,23 @@ elif menu == "3. Sistem Rekomendasi":
         if klik_cari:
             if plat_terpilih is not None and r_pilih is not None:
                 rating_input[plat_terpilih] = int(r_pilih)
-            if belum_diisi or rating_belum_diisi:
+
+            identitas_belum_diisi = []
+            if not nama_baru.strip():
+                identitas_belum_diisi.append("Nama")
+            if jk_baru is None:
+                identitas_belum_diisi.append("Jenis Kelamin")
+            if usia_baru is None:
+                identitas_belum_diisi.append("Usia")
+            if pekerjaan_baru is None:
+                identitas_belum_diisi.append("Pekerjaan")
+
+            if identitas_belum_diisi or belum_diisi or rating_belum_diisi:
                 pesan_err = []
+                if identitas_belum_diisi:
+                    pesan_err.append(
+                        f"identitas wajib belum dilengkapi (`{', '.join(identitas_belum_diisi)}`)"
+                    )
                 if belum_diisi:
                     pesan_err.append(
                         f"**{len(belum_diisi)} pernyataan preferensi** belum diisi (`{', '.join(belum_diisi)}`)"
@@ -1961,7 +1994,7 @@ elif menu == "3. Sistem Rekomendasi":
                     pesan_err.append(
                         f"rating kepuasan platform belum dipilih (`{', '.join(rating_belum_diisi)}`)"
                     )
-                st.warning("Mohon lengkapi terlebih dahulu: " + " serta ".join(pesan_err) + ".")
+                st.warning("Mohon lengkapi terlebih dahulu: " + "; ".join(pesan_err) + ".")
             else:
                 item_uji_now = None
                 rating_uji_now = None
