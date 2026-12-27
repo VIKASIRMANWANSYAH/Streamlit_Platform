@@ -2051,6 +2051,84 @@ elif menu == "3. Sistem Rekomendasi":
                     hide_index=True,
                 )
 
+                st.markdown("")
+                st.subheader(f"Evaluasi Kelayakan Rekomendasi (Umpan Balik) — {nama_tampil}")
+                render_note(
+                    "Karena pengguna baru belum memiliki data uji historis, evaluasi dilakukan melalui <b>umpan balik relevansi langsung</b>. "
+                    "Pilih platform kandidat yang menurut Anda paling sesuai/tertarik digunakan untuk melihat nilai <b>Precision@3</b>, "
+                    "<b>NDCG@3</b>, dan status kelayakan rekomendasi."
+                )
+                opsi_kandidat_baru = list(df_hasil["Platform"])
+                relevan_dipilih = st.multiselect(
+                    "Pilih 1 atau lebih platform kandidat yang menurut Anda cocok / relevan:",
+                    options=opsi_kandidat_baru,
+                    default=[],
+                    key=f"eval_relevan_baru_{nama_tampil}_{n_u}",
+                )
+
+                if relevan_dipilih:
+                    rel_set = set(relevan_dipilih)
+
+                    def _eval_online_top_k(df_top, k_val=3):
+                        names = list(df_top["Platform"])[:k_val]
+                        cocok = [p for p in names if p in rel_set]
+                        prec = len(cocok) / float(k_val) if k_val > 0 else 0.0
+                        dcg = sum(1.0 / np.log2(idx + 2) for idx, p in enumerate(names) if p in rel_set)
+                        n_ideal = min(k_val, len(rel_set))
+                        idcg = sum(1.0 / np.log2(idx + 2) for idx in range(n_ideal))
+                        ndcg = float(dcg / idcg) if idcg > 0 else 0.0
+                        if ndcg >= 0.70:
+                            status = "Sangat Layak"
+                        elif ndcg > 0.0:
+                            status = "Cukup Layak"
+                        else:
+                            status = "Belum Sesuai"
+                        return cocok, prec, ndcg, status
+
+                    eval_baru_rows = []
+                    hyb_status_res = None
+                    hyb_ndcg_res = 0.0
+                    for nama_sken, df_sken in [
+                        ("Skenario 1 (CBF)", top_cbf_df),
+                        ("Skenario 2 (UBCF)", top_ubcf_df),
+                        ("Skenario 3 (Dynamic-Weight Hybrid)", top_hyb_df),
+                    ]:
+                        cocok_list, p_val, n_val, st_val = _eval_online_top_k(df_sken, k_val=k_show)
+                        if nama_sken.startswith("Skenario 3"):
+                            hyb_status_res = st_val
+                            hyb_ndcg_res = n_val
+                        eval_baru_rows.append(
+                            {
+                                "Skenario": nama_sken,
+                                f"Cocok di Top-{k_show}": ", ".join(cocok_list) if cocok_list else "—",
+                                f"Precision@{k_show}": p_val,
+                                f"NDCG@{k_show}": n_val,
+                                "Status Kelayakan": st_val,
+                            }
+                        )
+
+                    df_eval_baru = pd.DataFrame(eval_baru_rows)
+                    st.dataframe(
+                        df_eval_baru.style.format({f"Precision@{k_show}": "{:.4f}", f"NDCG@{k_show}": "{:.4f}"}),
+                        width="stretch",
+                        hide_index=True,
+                    )
+                    if hyb_status_res == "Sangat Layak":
+                        st.success(
+                            f"**Kesimpulan Kelayakan (Hybrid):** Rekomendasi **Sangat Layak** "
+                            f"(NDCG@{k_show} = **{hyb_ndcg_res:.4f}**) — platform pilihan pengguna berhasil menempati peringkat atas Top-{k_show}."
+                        )
+                    elif hyb_status_res == "Cukup Layak":
+                        st.info(
+                            f"**Kesimpulan Kelayakan (Hybrid):** Rekomendasi **Cukup Layak** "
+                            f"(NDCG@{k_show} = **{hyb_ndcg_res:.4f}**) — platform pilihan pengguna berhasil masuk ke dalam daftar Top-{k_show}."
+                        )
+                    else:
+                        st.warning(
+                            f"**Kesimpulan Kelayakan (Hybrid):** Rekomendasi **Belum Sesuai** "
+                            f"(NDCG@{k_show} = **0.0000**) — platform pilihan pengguna belum masuk ke dalam Top-{k_show}."
+                        )
+
         # Tampilkan riwayat pengguna baru yang tersimpan
         st.markdown("---")
         with st.expander("Riwayat Input & Rekomendasi Pengguna Baru", expanded=False):
