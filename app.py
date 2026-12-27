@@ -1913,15 +1913,11 @@ elif menu == "3. Sistem Rekomendasi":
         if st.session_state.get("show_rec_baru", False) and not belum_diisi and not rating_belum_diisi:
             st.markdown("---")
             nama_tampil = nama_baru.strip() if nama_baru.strip() else "Pengguna Baru"
-            st.subheader(f"Hasil Rekomendasi untuk {nama_tampil}")
+            st.subheader(f"Hasil Rekomendasi — {nama_tampil}")
             st.caption(f"Profil Identitas: **{jk_baru}** | Usia **{usia_baru}** | Pekerjaan **{pekerjaan_baru}**")
 
             if st.session_state.get("just_saved_msg"):
                 st.success(st.session_state["just_saved_msg"])
-
-            p_cols = st.columns(5)
-            for idx_k, k_code in enumerate(KONSTRUK_ORDER):
-                p_cols[idx_k].metric(f"Rata-rata {k_code}", f"{jawaban_konstruk[k_code]:.2f}")
 
             df_hasil, n_u, alpha, beta, ket_bobot, jml_tetangga = rekomendasi_pengguna_baru(
                 profil_baru=jawaban_konstruk,
@@ -1930,22 +1926,68 @@ elif menu == "3. Sistem Rekomendasi":
                 data_latih=data["data_latih"],
             )
 
-            st.info(
-                f"**Bobot Dinamis Aktif:** Jumlah platform dinilai `n_u = {n_u}` → "
-                f"**Bobot CBF (α) = {alpha:.2f}** | **Bobot UBCF (β) = {beta:.2f}** — *{ket_bobot}*."
-                + (f" Ditemukan **{jml_tetangga}** pengguna mirip (|I_uv| ≥ 2) di data latih." if n_u >= 2 else "")
-            )
+            col_b1, col_b2 = st.columns(2)
+            with col_b1:
+                st.markdown(f"**Profil 5 Konstruk — {nama_tampil}**")
+                st.caption("Rata-rata skor 5 konstruk (PE, EE, SI, FC, TR) sebagai vektor input CBF.")
+                df_prof_baru = pd.DataFrame([jawaban_konstruk], index=[nama_tampil])[KONSTRUK_ORDER]
+                st.dataframe(df_prof_baru.style.format("{:.2f}"), width="stretch")
+                teks_tetangga = (
+                    f" Ditemukan **{jml_tetangga}** tetangga mirip (|I_uv| ≥ 2)."
+                    if n_u >= 2
+                    else ""
+                )
+                st.info(
+                    f"**Bobot Dinamis:** `n_u = {n_u}` → **CBF (α) = {alpha:.2f}** | "
+                    f"**UBCF (β) = {beta:.2f}** (*{ket_bobot}*).{teks_tetangga}"
+                )
+
+            with col_b2:
+                st.markdown(f"**Riwayat Rating Platform — {nama_tampil}**")
+                st.caption("Platform yang sudah dinilai pengguna (dipakai untuk UBCF & di-mask dari rekomendasi).")
+                if rating_input:
+                    df_rb = pd.DataFrame(
+                        {
+                            "Platform": [p for p in PLATFORMS if p in rating_input],
+                            "Rating": [int(rating_input[p]) for p in PLATFORMS if p in rating_input],
+                        }
+                    )
+                    st.dataframe(df_rb, width="stretch", hide_index=True)
+                else:
+                    st.info("Belum ada platform yang dinilai (**Cold-Start**, `n_u = 0`). Seluruh 7 platform menjadi kandidat rekomendasi.")
 
             if df_hasil is None or df_hasil.empty:
                 st.warning("Seluruh 7 platform kandidat sudah pernah Anda nilai, sehingga tidak ada kandidat baru untuk direkomendasikan.")
             else:
-                top3 = df_hasil.head(3)
-                st.markdown("### Rekomendasi Utama (Top-3 Platform)")
-                card_cols = st.columns(len(top3))
+                k_show = min(3, len(df_hasil))
+                top_cbf_df = df_hasil.sort_values(by="Skor CBF (Cosine)", ascending=False, kind="mergesort").head(k_show)
+                top_ubcf_df = df_hasil.sort_values(by="Skor UBCF (Prediksi)", ascending=False, kind="mergesort").head(k_show)
+                top_hyb_df = df_hasil.head(k_show)
+
+                st.subheader(f"Perbandingan Rekomendasi Top-{k_show} — {nama_tampil}")
+                st.caption("Urutan platform kandidat terbaik dari masing-masing skenario (CBF, UBCF, dan Dynamic-Weight Hybrid).")
+                comp_baru_df = pd.DataFrame(
+                    {
+                        "Peringkat": [f"Top-{i + 1}" for i in range(k_show)],
+                        "Skenario 1 (CBF)": [
+                            f"{r['Platform']} ({r['Skor CBF (Cosine)']:.5f})" for _, r in top_cbf_df.iterrows()
+                        ],
+                        "Skenario 2 (UBCF)": [
+                            f"{r['Platform']} ({r['Skor UBCF (Prediksi)']:.2f})" for _, r in top_ubcf_df.iterrows()
+                        ],
+                        "Skenario 3 (Dynamic-Weight Hybrid)": [
+                            f"{r['Platform']} ({r['Skor Hybrid']:.4f})" for _, r in top_hyb_df.iterrows()
+                        ],
+                    }
+                )
+                st.dataframe(comp_baru_df, width="stretch", hide_index=True)
+
+                st.subheader(f"Rekomendasi Utama (Top-{k_show} Platform Hybrid)")
+                card_cols = st.columns(k_show)
                 medals = ["Peringkat 1", "Peringkat 2", "Peringkat 3"]
                 rank_cls = ["rank-1", "rank-2", "rank-3"]
 
-                for idx_c, (_, row_r) in enumerate(top3.iterrows()):
+                for idx_c, (_, row_r) in enumerate(top_hyb_df.iterrows()):
                     p_name = row_r["Platform"]
                     pct = max(0.0, min(100.0, float(row_r["Skor Hybrid"]) * 100.0))
                     with card_cols[idx_c]:
@@ -1971,7 +2013,8 @@ elif menu == "3. Sistem Rekomendasi":
                         )
 
                 st.markdown("")
-                st.markdown("### Rincian Perhitungan Seluruh Platform Kandidat")
+                st.subheader(f"Rincian Skor Kandidat Platform — {nama_tampil}")
+                st.caption("Detail skor mentah, normalisasi Min-Max (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
                 st.dataframe(
                     df_hasil.drop(columns=["Kategori"]).style.format(
                         {
