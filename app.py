@@ -2138,9 +2138,9 @@ elif menu == "3. Sistem Rekomendasi":
                 top_hyb_df = df_hasil.head(k_show)
 
                 st.subheader(f"2. Rincian Skor Kandidat Platform — {nama_tampil}")
-                st.markdown('<p class="section-note">Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.</p>', unsafe_allow_html=True)
+                st.markdown('<p class="section-note">Detail skor ternormalisasi (0–1) dan skor akhir Dynamic-Weight Hybrid.</p>', unsafe_allow_html=True)
                 df_utama_baru = df_hasil[
-                    ["Peringkat", "Platform", "Skor CBF (Norm)", "Skor UBCF (Norm)", "Sumber UBCF", "Skor Hybrid"]
+                    ["Peringkat", "Platform", "Skor CBF (Norm)", "Skor UBCF (Norm)", "Skor Hybrid"]
                 ].rename(columns={"Skor CBF (Norm)": "Skor CBF", "Skor UBCF (Norm)": "Skor UBCF"})
                 st.dataframe(
                     df_utama_baru.style.format(
@@ -2394,14 +2394,13 @@ elif menu == "3. Sistem Rekomendasi":
         top3_hyb, all_hyb = rank_top_k(data["score_hybrid"].loc[selected_user], k=3)
 
         st.subheader(f"2. Rincian Skor Kandidat Platform — {selected_user}")
-        st.markdown('<p class="section-note">Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.</p>', unsafe_allow_html=True)
+        st.markdown('<p class="section-note">Detail skor ternormalisasi (0–1) dan skor akhir Dynamic-Weight Hybrid.</p>', unsafe_allow_html=True)
         detail_u_utama = pd.DataFrame(
             {
                 "Peringkat": range(1, len(all_hyb) + 1),
                 "Platform": [x[0] for x in all_hyb],
                 "Skor CBF": [data["norm_cbf"].loc[selected_user, x[0]] for x in all_hyb],
                 "Skor UBCF": [data["norm_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
-                "Sumber UBCF": [data["df_sumber_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
                 "Skor Hybrid": [x[1] for x in all_hyb],
             }
         )
