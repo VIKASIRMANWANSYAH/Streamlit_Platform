@@ -1963,9 +1963,18 @@ elif menu == "3. Sistem Rekomendasi":
                     )
                 st.warning("Mohon lengkapi terlebih dahulu: " + " serta ".join(pesan_err) + ".")
             else:
+                item_uji_now = None
+                rating_uji_now = None
+                rating_latih_now = dict(rating_input)
+                if len(rating_input) >= 2:
+                    kandidat_relevan = [(p, r) for p, r in rating_input.items() if r >= 4]
+                    if kandidat_relevan:
+                        item_uji_now, rating_uji_now = kandidat_relevan[-1]
+                        del rating_latih_now[item_uji_now]
+
                 df_hasil_now, n_u_now, alpha_now, beta_now, ket_now, jml_tetangga_now = rekomendasi_pengguna_baru(
                     profil_baru=jawaban_konstruk,
-                    rating_baru=rating_input,
+                    rating_baru=rating_latih_now,
                     platform_profiles=data["platform_profiles"],
                     data_latih=data["data_latih"],
                 )
@@ -2013,7 +2022,9 @@ elif menu == "3. Sistem Rekomendasi":
                     "usia": usia_baru,
                     "pekerjaan": pekerjaan_baru,
                     "jawaban_konstruk": dict(jawaban_konstruk),
-                    "rating_input": dict(rating_input),
+                    "rating_input": dict(rating_latih_now),
+                    "item_uji": item_uji_now,
+                    "rating_uji": rating_uji_now,
                     "df_hasil": df_hasil_now,
                     "n_u": n_u_now,
                     "alpha": alpha_now,
@@ -2045,6 +2056,8 @@ elif menu == "3. Sistem Rekomendasi":
             jml_tetangga = res_baru["jml_tetangga"]
             res_konstruk = res_baru["jawaban_konstruk"]
             res_rating = res_baru["rating_input"]
+            res_item_uji = res_baru.get("item_uji")
+            res_rating_uji = res_baru.get("rating_uji")
 
             st.subheader(f"1. Profil & Riwayat Input — {nama_tampil}")
             col_b1, col_b2 = st.columns(2)
@@ -2076,6 +2089,11 @@ elif menu == "3. Sistem Rekomendasi":
                     st.dataframe(df_rb, width="stretch", hide_index=True)
                 else:
                     st.info("Belum ada platform yang dinilai (**Cold-Start**, `n_u = 0`). Seluruh 7 platform menjadi kandidat rekomendasi.")
+
+                if res_item_uji is not None:
+                    st.success(f"**Data Uji (Disembunyikan):** `{res_item_uji}` (Rating aktual: **{int(res_rating_uji)}**)")
+                else:
+                    st.info("Belum memiliki **Data Uji** (minimal 2 platform dengan ≥ 1 rating ≥ 4 untuk simulasi *Leave-One-Out*).")
 
             if df_hasil is None or df_hasil.empty:
                 st.warning("Seluruh 7 platform kandidat sudah pernah Anda nilai, sehingga tidak ada kandidat baru untuk direkomendasikan.")
@@ -2148,32 +2166,39 @@ elif menu == "3. Sistem Rekomendasi":
                         )
 
                 st.markdown("")
+                def _tag_uji(p_nm):
+                    return f"{p_nm} [Data Uji]" if (res_item_uji is not None and p_nm == res_item_uji) else p_nm
+
                 comp_baru_df = pd.DataFrame(
                     {
                         "Peringkat": [f"Top-{i + 1}" for i in range(k_show)],
                         "Skenario 1 (CBF)": [
-                            f"{r['Platform']} ({r['Skor CBF (Cosine)']:.5f})" for _, r in top_cbf_df.iterrows()
+                            f"{_tag_uji(r['Platform'])} ({r['Skor CBF (Cosine)']:.5f})" for _, r in top_cbf_df.iterrows()
                         ],
                         "Skenario 2 (UBCF)": [
-                            f"{r['Platform']} ({r['Skor UBCF (Prediksi)']:.2f})" for _, r in top_ubcf_df.iterrows()
+                            f"{_tag_uji(r['Platform'])} ({r['Skor UBCF (Prediksi)']:.2f})" for _, r in top_ubcf_df.iterrows()
                         ],
                         "Skenario 3 (Dynamic-Weight Hybrid)": [
-                            f"{r['Platform']} ({r['Skor Hybrid']:.4f})" for _, r in top_hyb_df.iterrows()
+                            f"{_tag_uji(r['Platform'])} ({r['Skor Hybrid']:.4f})" for _, r in top_hyb_df.iterrows()
                         ],
                     }
                 )
                 st.dataframe(comp_baru_df, width="stretch", hide_index=True)
 
                 st.subheader("4. Kecocokan Rekomendasi Top-3 dengan Data Uji")
-                st.caption("Pilih 1 platform dari Top-3 sebagai acuan uji untuk melihat posisi kecocokan menggunakan Precision@3 dan NDCG@3.")
-                opsi_uji_baru = list(top_hyb_df["Platform"])
-                item_uji_baru = st.selectbox(
-                    "Pilih Item Uji (dari Top-3 Rekomendasi):",
-                    options=opsi_uji_baru,
-                    index=None,
-                    placeholder="Pilih 1 platform dari Top-3...",
-                    key=f"item_uji_baru_{nama_tampil}_{n_u}",
-                )
+                if res_item_uji is not None:
+                    st.caption("Hasil evaluasi posisi item uji yang disembunyikan pada daftar Top-3 menggunakan Precision@3 dan NDCG@3.")
+                    item_uji_baru = res_item_uji
+                else:
+                    st.caption("Pilih 1 platform dari Top-3 sebagai acuan uji untuk melihat posisi kecocokan menggunakan Precision@3 dan NDCG@3.")
+                    opsi_uji_baru = list(top_hyb_df["Platform"])
+                    item_uji_baru = st.selectbox(
+                        "Pilih Item Uji (dari Top-3 Rekomendasi):",
+                        options=opsi_uji_baru,
+                        index=None,
+                        placeholder="Pilih 1 platform dari Top-3...",
+                        key=f"item_uji_baru_{nama_tampil}_{n_u}",
+                    )
                 if item_uji_baru is not None:
                     match_baru_rows = []
                     for nama_sken, df_sken in [
