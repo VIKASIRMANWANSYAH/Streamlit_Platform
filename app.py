@@ -1471,16 +1471,6 @@ elif menu == "2. Proses Pemodelan":
             width="stretch",
         )
 
-        st.subheader("Ringkasan Penilai per Platform pada Data Latih")
-        render_note(
-            "Data pendukung pembentukan profil platform: Jumlah Penilai, Total Bobot Rating, dan Rata-rata Rating pada data latih."
-        )
-        st.dataframe(
-            data["df_info_penilai"].drop(columns=["Kategori"]).style.format({"Rata-rata Rating (Latih)": "{:.2f}"}),
-            width="stretch",
-            hide_index=True,
-        )
-
         st.subheader("Perhitungan Cosine Similarity & Skor CBF (Khusus Kandidat Baru)")
         render_note(
             "Kesesuaian profil pengguna terhadap profil platform (rentang 0–1; makin dekat ke 1 makin cocok), dengan item data latih di-mask (—)."
