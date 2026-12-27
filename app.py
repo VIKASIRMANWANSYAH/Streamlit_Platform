@@ -2078,20 +2078,35 @@ elif menu == "3. Sistem Rekomendasi":
 
                 st.markdown("")
                 st.subheader(f"Rincian Skor Kandidat Platform — {nama_tampil}")
-                st.caption("Detail skor mentah, normalisasi Min-Max (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
+                st.caption("Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
+                df_utama_baru = df_hasil[
+                    ["Peringkat", "Platform", "Skor CBF (Norm)", "Skor UBCF (Norm)", "Sumber UBCF", "Skor Hybrid"]
+                ].rename(columns={"Skor CBF (Norm)": "Skor CBF", "Skor UBCF (Norm)": "Skor UBCF"})
                 st.dataframe(
-                    df_hasil.drop(columns=["Kategori"]).style.format(
+                    df_utama_baru.style.format(
                         {
-                            "Skor CBF (Cosine)": "{:.5f}",
-                            "Skor CBF (Norm)": "{:.4f}",
-                            "Skor UBCF (Prediksi)": "{:.2f}",
-                            "Skor UBCF (Norm)": "{:.4f}",
+                            "Skor CBF": "{:.4f}",
+                            "Skor UBCF": "{:.4f}",
                             "Skor Hybrid": "{:.4f}",
                         }
                     ),
                     width="stretch",
                     hide_index=True,
                 )
+                with st.expander("Lihat Detail Skor Mentah", expanded=False):
+                    df_mentah_baru = df_hasil[
+                        ["Peringkat", "Platform", "Skor CBF (Cosine)", "Skor UBCF (Prediksi)", "Sumber UBCF"]
+                    ].rename(columns={"Skor UBCF (Prediksi)": "Skor UBCF (Prediksi 1–5)"})
+                    st.dataframe(
+                        df_mentah_baru.style.format(
+                            {
+                                "Skor CBF (Cosine)": "{:.5f}",
+                                "Skor UBCF (Prediksi 1–5)": "{:.2f}",
+                            }
+                        ),
+                        width="stretch",
+                        hide_index=True,
+                    )
 
         # Tampilkan riwayat pengguna baru yang tersimpan
         st.markdown("---")
@@ -2273,32 +2288,48 @@ elif menu == "3. Sistem Rekomendasi":
             )
 
         st.subheader(f"Rincian Skor Kandidat Platform — {selected_user}")
-        st.caption("Detail skor mentah, normalisasi Min-Max (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
-        detail_u = pd.DataFrame(
+        st.caption("Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
+        detail_u_utama = pd.DataFrame(
             {
+                "Peringkat": range(1, len(all_hyb) + 1),
                 "Platform": [x[0] for x in all_hyb],
-                "Skor CBF (Cosine)": [data["raw_cbf_kandidat"].loc[selected_user, x[0]] for x in all_hyb],
-                "Skor CBF (Norm)": [data["norm_cbf"].loc[selected_user, x[0]] for x in all_hyb],
-                "Skor UBCF (Prediksi)": [data["raw_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
-                "Skor UBCF (Norm)": [data["norm_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
+                "Skor CBF": [data["norm_cbf"].loc[selected_user, x[0]] for x in all_hyb],
+                "Skor UBCF": [data["norm_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
                 "Sumber UBCF": [data["df_sumber_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
                 "Skor Hybrid": [x[1] for x in all_hyb],
             }
         )
-        detail_u.insert(0, "Peringkat", range(1, len(detail_u) + 1))
         st.dataframe(
-            detail_u.style.format(
+            detail_u_utama.style.format(
                 {
-                    "Skor CBF (Cosine)": "{:.5f}",
-                    "Skor CBF (Norm)": "{:.4f}",
-                    "Skor UBCF (Prediksi)": "{:.2f}",
-                    "Skor UBCF (Norm)": "{:.4f}",
+                    "Skor CBF": "{:.4f}",
+                    "Skor UBCF": "{:.4f}",
                     "Skor Hybrid": "{:.4f}",
                 }
             ),
             width="stretch",
             hide_index=True,
         )
+        with st.expander("Lihat Detail Skor Mentah", expanded=False):
+            detail_u_mentah = pd.DataFrame(
+                {
+                    "Peringkat": range(1, len(all_hyb) + 1),
+                    "Platform": [x[0] for x in all_hyb],
+                    "Skor CBF (Cosine)": [data["raw_cbf_kandidat"].loc[selected_user, x[0]] for x in all_hyb],
+                    "Skor UBCF (Prediksi 1–5)": [data["raw_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
+                    "Sumber UBCF": [data["df_sumber_ubcf"].loc[selected_user, x[0]] for x in all_hyb],
+                }
+            )
+            st.dataframe(
+                detail_u_mentah.style.format(
+                    {
+                        "Skor CBF (Cosine)": "{:.5f}",
+                        "Skor UBCF (Prediksi 1–5)": "{:.2f}",
+                    }
+                ),
+                width="stretch",
+                hide_index=True,
+            )
 
 # ==============================================================================
 # MENU 4: EVALUASI MODEL (PERBANDINGAN 3 SKENARIO)
