@@ -1757,6 +1757,10 @@ elif menu == "3. Sistem Rekomendasi":
         st.caption(f"Status pengisian preferensi: **{terisi_cnt} / 19 pernyataan** terisi.")
 
         st.subheader("C. Riwayat Pengalaman Platform")
+        render_note(
+            "Pilih platform yang pernah Anda gunakan (maksimal 6 platform; kosongkan jika belum pernah), lalu pilih rating kepuasan Anda "
+            "(<b>1</b> = Sangat Tidak Puas, <b>2</b> = Tidak Puas, <b>3</b> = Cukup Puas, <b>4</b> = Puas, <b>5</b> = Sangat Puas)."
+        )
         platform_dipilih = st.multiselect(
             "Pilih platform yang pernah Anda gunakan (maksimal 6 platform; kosongkan jika belum pernah):",
             options=PLATFORMS,
@@ -1766,18 +1770,22 @@ elif menu == "3. Sistem Rekomendasi":
         )
 
         rating_input = {}
+        rating_belum_diisi = []
         if platform_dipilih:
             cols_r = st.columns(min(len(platform_dipilih), 3))
             for idx_p, p in enumerate(platform_dipilih):
                 with cols_r[idx_p % 3]:
-                    rating_input[p] = st.slider(
+                    r_val = st.radio(
                         f"Rating kepuasan **{p}** (1–5):",
-                        min_value=1,
-                        max_value=5,
-                        value=4,
-                        step=1,
+                        options=[1, 2, 3, 4, 5],
+                        index=None,
+                        horizontal=True,
                         key=f"rate_{p}",
                     )
+                    if r_val is None:
+                        rating_belum_diisi.append(p)
+                    else:
+                        rating_input[p] = int(r_val)
 
         # Pratinjau singkat bobot dinamis yang akan aktif
         n_u_preview = len(platform_dipilih)
@@ -1798,13 +1806,19 @@ elif menu == "3. Sistem Rekomendasi":
             klik_cari = st.button("Cari Rekomendasi Platform", type="primary", width="stretch")
 
         if klik_cari:
-            if belum_diisi:
+            if belum_diisi or rating_belum_diisi:
                 st.session_state["show_rec_baru"] = False
                 st.session_state["just_saved_msg"] = None
-                st.warning(
-                    f"Mohon lengkapi seluruh **19 pernyataan preferensi** terlebih dahulu sebelum mencari rekomendasi. "
-                    f"Masih belum diisi (**{len(belum_diisi)} item**): `{', '.join(belum_diisi)}`."
-                )
+                pesan_err = []
+                if belum_diisi:
+                    pesan_err.append(
+                        f"**{len(belum_diisi)} pernyataan preferensi** belum diisi (`{', '.join(belum_diisi)}`)"
+                    )
+                if rating_belum_diisi:
+                    pesan_err.append(
+                        f"rating kepuasan platform belum dipilih (`{', '.join(rating_belum_diisi)}`)"
+                    )
+                st.warning("Mohon lengkapi terlebih dahulu: " + " serta ".join(pesan_err) + ".")
             else:
                 st.session_state["show_rec_baru"] = True
                 st.session_state["just_saved_msg"] = None
@@ -1851,7 +1865,7 @@ elif menu == "3. Sistem Rekomendasi":
                         f"riwayat pengguna baru (total **{len(df_saved)}** data tersimpan)."
                     )
 
-        if st.session_state.get("show_rec_baru", False) and not belum_diisi:
+        if st.session_state.get("show_rec_baru", False) and not belum_diisi and not rating_belum_diisi:
             st.markdown("---")
             nama_tampil = nama_baru.strip() if nama_baru.strip() else "Pengguna Baru"
             st.subheader(f"Hasil Rekomendasi untuk {nama_tampil}")
