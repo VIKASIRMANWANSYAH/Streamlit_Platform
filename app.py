@@ -274,6 +274,24 @@ CUSTOM_CSS = """
         line-height: 1.58 !important;
         max-width: 920px;
     }
+    .section-guide {
+        font-size: 0.92rem !important;
+        color: #475569 !important;
+        line-height: 1.62 !important;
+        margin: -0.2rem 0 0.95rem 0 !important;
+        max-width: 920px;
+    }
+    .section-guide ol {
+        margin: 0.3rem 0 0 0;
+        padding-left: 1.25rem;
+    }
+    .section-guide ul {
+        margin: 0.25rem 0 0.35rem 0;
+        padding-left: 1.35rem;
+    }
+    .section-guide li {
+        margin-bottom: 0.18rem;
+    }
 
     /* =========================================================================
        KARTU METRIK KPI (PUTIH BERSIH, HALUS & TERSTRUKTUR)
@@ -1717,16 +1735,26 @@ elif menu == "3. Sistem Rekomendasi":
         )
 
         st.subheader("B. Preferensi Pengguna (19 Pernyataan Konstruk)")
-        st.info(
-            "**Petunjuk Pengisian Preferensi:**\n"
-            "1. Klik masing-masing kelompok konstruk di bawah ini (**PE, EE, SI, FC, dan TR**) untuk membuka seluruh pernyataannya.\n"
-            "2. Baca tiap pernyataan, lalu **pilih angka 1 hingga 5** sesuai tingkat persetujuan Anda:\n"
-            "   - **1 (Sangat Tidak Setuju):** pernyataan sama sekali tidak sesuai dengan kondisi atau pendapat Anda.\n"
-            "   - **2 (Tidak Setuju):** pernyataan kurang sesuai dengan kondisi atau pendapat Anda.\n"
-            "   - **3 (Netral):** ragu-ragu atau berada di tengah-tengah.\n"
-            "   - **4 (Setuju):** pernyataan sesuai dengan kondisi atau pendapat Anda.\n"
-            "   - **5 (Sangat Setuju):** pernyataan sangat sesuai dengan kondisi atau pendapat Anda.\n"
-            "3. Setelah seluruh 19 pernyataan terisi, lanjutkan ke bagian **C** lalu klik **Cari Rekomendasi Platform**."
+        st.markdown(
+            """
+            <div class="section-guide">
+                <b>Petunjuk Pengisian Preferensi:</b>
+                <ol>
+                    <li>Klik masing-masing kelompok konstruk di bawah ini (<b>PE, EE, SI, FC, dan TR</b>) untuk membuka seluruh pernyataannya.</li>
+                    <li>Baca tiap pernyataan, lalu <b>pilih angka 1 hingga 5</b> sesuai tingkat persetujuan Anda:
+                        <ul>
+                            <li><b>1 (Sangat Tidak Setuju):</b> pernyataan sama sekali tidak sesuai dengan kondisi atau pendapat Anda.</li>
+                            <li><b>2 (Tidak Setuju):</b> pernyataan kurang sesuai dengan kondisi atau pendapat Anda.</li>
+                            <li><b>3 (Netral):</b> ragu-ragu atau berada di tengah-tengah.</li>
+                            <li><b>4 (Setuju):</b> pernyataan sesuai dengan kondisi atau pendapat Anda.</li>
+                            <li><b>5 (Sangat Setuju):</b> pernyataan sangat sesuai dengan kondisi atau pendapat Anda.</li>
+                        </ul>
+                    </li>
+                    <li>Setelah seluruh 19 pernyataan terisi, lanjutkan ke bagian <b>C</b> lalu klik <b>Cari Rekomendasi Platform</b>.</li>
+                </ol>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
         jawaban_item = {}
         jawaban_konstruk = {}
@@ -1757,9 +1785,26 @@ elif menu == "3. Sistem Rekomendasi":
         st.caption(f"Status pengisian preferensi: **{terisi_cnt} / 19 pernyataan** terisi.")
 
         st.subheader("C. Riwayat Pengalaman Platform")
-        render_note(
-            "Pilih platform yang pernah Anda gunakan (maksimal 6 platform; kosongkan jika belum pernah), lalu pilih rating kepuasan Anda "
-            "(<b>1</b> = Sangat Tidak Puas, <b>2</b> = Tidak Puas, <b>3</b> = Cukup Puas, <b>4</b> = Puas, <b>5</b> = Sangat Puas)."
+        st.markdown(
+            """
+            <div class="section-guide">
+                <b>Petunjuk Pengisian Riwayat Platform:</b>
+                <ol>
+                    <li>Pilih platform donasi digital yang pernah Anda gunakan pada daftar di bawah (maksimal 6 platform; <b>kosongkan jika belum pernah</b> menggunakan platform apa pun).</li>
+                    <li>Untuk setiap platform yang dipilih, <b>pilih angka 1 hingga 5</b> sesuai tingkat kepuasan Anda:
+                        <ul>
+                            <li><b>1 (Sangat Tidak Puas):</b> pengalaman penggunaan sangat kurang memuaskan.</li>
+                            <li><b>2 (Tidak Puas):</b> pengalaman penggunaan kurang memuaskan.</li>
+                            <li><b>3 (Cukup Puas):</b> pengalaman penggunaan biasa saja atau cukup memadai.</li>
+                            <li><b>4 (Puas):</b> pengalaman penggunaan baik dan memuaskan.</li>
+                            <li><b>5 (Sangat Puas):</b> pengalaman penggunaan sangat baik dan sangat memuaskan.</li>
+                        </ul>
+                    </li>
+                    <li>Setelah selesai, klik tombol <b>Cari Rekomendasi Platform</b> di bawah untuk melihat hasil Top-3.</li>
+                </ol>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
         platform_dipilih = st.multiselect(
             "Pilih platform yang pernah Anda gunakan (maksimal 6 platform; kosongkan jika belum pernah):",
