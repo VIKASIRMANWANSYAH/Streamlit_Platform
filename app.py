@@ -267,10 +267,12 @@ CUSTOM_CSS = """
         line-height: 1.58 !important;
         max-width: 860px;
     }
-    .section-note {
+    [data-testid="stMarkdownContainer"] p.section-note,
+    p.section-note {
         font-size: 0.92rem !important;
+        font-weight: 400 !important;
         color: #475569 !important;
-        margin: -0.25rem 0 0.9rem 0 !important;
+        margin: -0.2rem 0 0.9rem 0 !important;
         line-height: 1.58 !important;
         max-width: 920px;
     }
@@ -2340,8 +2342,9 @@ elif menu == "3. Sistem Rekomendasi":
 
 
     with tab_dataset:
+        st.subheader("Uji Responden Dataset (R1–R306)")
         st.markdown(
-            '<p class="section-note">Pilih ID responden (<b>R1–R306</b>) untuk melihat profil, rincian skor, hasil rekomendasi Top-3, serta kecocokannya dengan data uji.</p>',
+            '<p class="section-note">Pilih ID responden (R1–R306) untuk melihat profil, rincian skor, hasil rekomendasi Top-3, serta kecocokannya dengan data uji.</p>',
             unsafe_allow_html=True,
         )
 
