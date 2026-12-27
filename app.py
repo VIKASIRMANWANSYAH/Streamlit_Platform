@@ -1358,7 +1358,7 @@ if menu == "1. Dataset & Preprocessing":
             "Data Mentah",
             "Hasil Cleaning & Grafik",
             "Matriks Rating",
-            "Data Latih & Uji (LOO)",
+            "Data Latih & Data Uji",
         ]
     )
 
