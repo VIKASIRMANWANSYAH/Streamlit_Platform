@@ -2006,12 +2006,12 @@ elif menu == "3. Sistem Rekomendasi":
 
                 st.markdown("**Kecocokan Rekomendasi Top-3 dengan Data Uji**")
                 st.caption("Pilih 1 platform kandidat sebagai acuan uji untuk melihat posisi kecocokan pada Top-3 menggunakan Precision@3 dan NDCG@3.")
-                opsi_uji_baru = list(df_hasil["Platform"])
+                opsi_uji_baru = list(top_hyb_df["Platform"])
                 item_uji_baru = st.selectbox(
-                    "Pilih Item Uji (Platform Acuan):",
+                    "Pilih Item Uji (dari Top-3 Rekomendasi):",
                     options=opsi_uji_baru,
                     index=None,
-                    placeholder="Pilih 1 platform kandidat sebagai Item Uji...",
+                    placeholder="Pilih 1 platform dari Top-3...",
                     key=f"item_uji_baru_{nama_tampil}_{n_u}",
                 )
                 if item_uji_baru is not None:
