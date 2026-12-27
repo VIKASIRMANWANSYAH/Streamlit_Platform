@@ -1746,9 +1746,9 @@ elif menu == "3. Sistem Rekomendasi":
     )
 
     with tab_baru:
-        st.write(
-            "Silakan lengkapi formulir di bawah ini untuk mendapatkan rekomendasi **Top-3 platform donasi digital** "
-            "yang paling sesuai dengan preferensi dan pengalaman Anda."
+        st.markdown(
+            '<p class="section-note">Silakan lengkapi formulir di bawah ini untuk mendapatkan rekomendasi <b>Top-3 platform donasi digital</b> yang paling sesuai dengan preferensi dan pengalaman Anda.</p>',
+            unsafe_allow_html=True,
         )
 
         form_ver = st.session_state.get("form_baru_ver", 0)
@@ -2074,8 +2074,9 @@ elif menu == "3. Sistem Rekomendasi":
             st.markdown("---")
             nama_tampil = res_baru["nama"]
             st.subheader(f"Hasil Rekomendasi — {nama_tampil}")
-            st.caption(
-                f"Profil Identitas: **{res_baru['jk']}** | Usia **{res_baru['usia']}** | Pekerjaan **{res_baru['pekerjaan']}**"
+            st.markdown(
+                f'<p class="section-note">Profil Identitas: <b>{res_baru["jk"]}</b> | Usia <b>{res_baru["usia"]}</b> | Pekerjaan <b>{res_baru["pekerjaan"]}</b></p>',
+                unsafe_allow_html=True,
             )
 
             if res_baru.get("saved_msg"):
@@ -2096,7 +2097,7 @@ elif menu == "3. Sistem Rekomendasi":
             col_b1, col_b2 = st.columns(2)
             with col_b1:
                 st.markdown(f"**Profil 5 Konstruk — {nama_tampil}**")
-                st.caption("Rata-rata 5 konstruk (PE, EE, SI, FC, TR) untuk input CBF.")
+                st.markdown('<p class="section-note">Rata-rata 5 konstruk (PE, EE, SI, FC, TR) untuk input CBF.</p>', unsafe_allow_html=True)
                 df_prof_baru = pd.DataFrame([res_konstruk], index=[nama_tampil])[KONSTRUK_ORDER]
                 st.dataframe(df_prof_baru.style.format("{:.2f}"), width="stretch")
                 teks_tetangga = (
@@ -2111,7 +2112,7 @@ elif menu == "3. Sistem Rekomendasi":
 
             with col_b2:
                 st.markdown(f"**Riwayat Rating Platform — {nama_tampil}**")
-                st.caption("Platform yang sudah dinilai (untuk UBCF & di-mask).")
+                st.markdown('<p class="section-note">Platform yang sudah dinilai (untuk UBCF & di-mask).</p>', unsafe_allow_html=True)
                 if res_rating:
                     df_rb = pd.DataFrame(
                         {
@@ -2137,7 +2138,7 @@ elif menu == "3. Sistem Rekomendasi":
                 top_hyb_df = df_hasil.head(k_show)
 
                 st.subheader(f"2. Rincian Skor Kandidat Platform — {nama_tampil}")
-                st.caption("Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
+                st.markdown('<p class="section-note">Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.</p>', unsafe_allow_html=True)
                 df_utama_baru = df_hasil[
                     ["Peringkat", "Platform", "Skor CBF (Norm)", "Skor UBCF (Norm)", "Sumber UBCF", "Skor Hybrid"]
                 ].rename(columns={"Skor CBF (Norm)": "Skor CBF", "Skor UBCF (Norm)": "Skor UBCF"})
@@ -2168,7 +2169,7 @@ elif menu == "3. Sistem Rekomendasi":
                     )
 
                 st.subheader(f"3. Rekomendasi Utama & Perbandingan Top-{k_show} — {nama_tampil}")
-                st.caption("Tiga platform teratas dari Skenario 3 (Dynamic-Weight Hybrid) beserta perbandingannya terhadap CBF dan UBCF.")
+                st.markdown('<p class="section-note">Tiga platform teratas dari Skenario 3 (Dynamic-Weight Hybrid) beserta perbandingannya terhadap CBF dan UBCF.</p>', unsafe_allow_html=True)
                 card_cols = st.columns(k_show)
                 medals = ["Peringkat 1", "Peringkat 2", "Peringkat 3"]
                 rank_cls = ["rank-1", "rank-2", "rank-3"]
@@ -2220,10 +2221,10 @@ elif menu == "3. Sistem Rekomendasi":
 
                 st.subheader("4. Kecocokan Rekomendasi Top-3 dengan Data Uji")
                 if res_item_uji is not None:
-                    st.caption("Hasil evaluasi posisi item uji yang disembunyikan pada daftar Top-3 menggunakan Precision@3 dan NDCG@3.")
+                    st.markdown('<p class="section-note">Hasil evaluasi posisi item uji yang disembunyikan pada daftar Top-3 menggunakan Precision@3 dan NDCG@3.</p>', unsafe_allow_html=True)
                     item_uji_baru = res_item_uji
                 else:
-                    st.caption("Pilih 1 platform dari Top-3 sebagai acuan uji untuk melihat posisi kecocokan menggunakan Precision@3 dan NDCG@3.")
+                    st.markdown('<p class="section-note">Pilih 1 platform dari Top-3 sebagai acuan uji untuk melihat posisi kecocokan menggunakan Precision@3 dan NDCG@3.</p>', unsafe_allow_html=True)
                     opsi_uji_baru = list(top_hyb_df["Platform"])
                     item_uji_baru = st.selectbox(
                         "Pilih Item Uji (dari Top-3 Rekomendasi):",
@@ -2359,7 +2360,7 @@ elif menu == "3. Sistem Rekomendasi":
         col_info1, col_info2 = st.columns(2)
         with col_info1:
             st.markdown(f"**Profil 5 Konstruk — {selected_user}**")
-            st.caption("Rata-rata 5 konstruk (PE, EE, SI, FC, TR) untuk input CBF.")
+            st.markdown('<p class="section-note">Rata-rata 5 konstruk (PE, EE, SI, FC, TR) untuk input CBF.</p>', unsafe_allow_html=True)
             st.dataframe(
                 pd.DataFrame([u_prof]).style.format("{:.2f}"),
                 width="stretch",
@@ -2372,7 +2373,7 @@ elif menu == "3. Sistem Rekomendasi":
 
         with col_info2:
             st.markdown(f"**Riwayat Rating Data Latih — {selected_user}**")
-            st.caption("Platform yang sudah dinilai di data latih (UBCF & di-mask).")
+            st.markdown('<p class="section-note">Platform yang sudah dinilai di data latih (UBCF & di-mask).</p>', unsafe_allow_html=True)
             if len(u_latih) > 0:
                 df_ul = pd.DataFrame({"Platform": u_latih.index, "Rating Latih": u_latih.values.astype(int)})
                 st.dataframe(df_ul, width="stretch", hide_index=True)
@@ -2392,7 +2393,7 @@ elif menu == "3. Sistem Rekomendasi":
         top3_hyb, all_hyb = rank_top_k(data["score_hybrid"].loc[selected_user], k=3)
 
         st.subheader(f"2. Rincian Skor Kandidat Platform — {selected_user}")
-        st.caption("Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.")
+        st.markdown('<p class="section-note">Detail skor ternormalisasi (0–1), sumber prediksi UBCF (k-NN/fallback), dan skor akhir Hybrid.</p>', unsafe_allow_html=True)
         detail_u_utama = pd.DataFrame(
             {
                 "Peringkat": range(1, len(all_hyb) + 1),
@@ -2441,7 +2442,7 @@ elif menu == "3. Sistem Rekomendasi":
             return f"{name}{mark}"
 
         st.subheader(f"3. Perbandingan Rekomendasi Top-3 — {selected_user}")
-        st.caption("Urutan 3 platform kandidat terbaik dari tiap skenario; tanda `[Data Uji]` menunjukkan kecocokan dengan item uji.")
+        st.markdown('<p class="section-note">Urutan 3 platform kandidat terbaik dari tiap skenario; tanda <code>[Data Uji]</code> menunjukkan kecocokan dengan item uji.</p>', unsafe_allow_html=True)
         comp_df = pd.DataFrame(
             {
                 "Peringkat": ["Top-1", "Top-2", "Top-3"],
@@ -2454,7 +2455,7 @@ elif menu == "3. Sistem Rekomendasi":
 
         if item_u is not None:
             st.subheader("4. Kecocokan Rekomendasi Top-3 dengan Data Uji")
-            st.caption("Hasil evaluasi posisi item uji pada daftar Top-3 menggunakan Precision@3 dan NDCG@3.")
+            st.markdown('<p class="section-note">Hasil evaluasi posisi item uji pada daftar Top-3 menggunakan Precision@3 dan NDCG@3.</p>', unsafe_allow_html=True)
             match_rows = []
             for nama_sken, top3_list in [
                 ("Skenario 1 (CBF)", top3_cbf),
