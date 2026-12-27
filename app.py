@@ -2262,44 +2262,41 @@ elif menu == "4. Evaluasi Model":
         }
     )
 
-    col_tbl, col_chart = st.columns([1.05, 1.25])
-    with col_tbl:
-        st.subheader("Tabel Perbandingan 3 Skenario")
-        st.dataframe(
-            df_perbandingan.style.format(
-                {
-                    "Hit Rate@3 (%)": "{:.2f}%",
-                    "Precision@3": "{:.4f}",
-                    "NDCG@3": "{:.4f}",
-                }
-            ),
-            width="stretch",
-            hide_index=True,
-        )
-        st.info(
-            "**Ringkasan Temuan:** Skenario 3 (*Dynamic-Weight Hybrid*) memperoleh **NDCG@3 tertinggi (0,4406)** "
-            "dibandingkan CBF (0,4333) dan UBCF (0,4253), menunjukkan kualitas urutan peringkat yang paling baik. "
-            "Pada skema *Leave-One-Out* (1 item relevan per pengguna uji), batas maksimum teoritis Precision@3 adalah 1/3 (0,3333)."
-        )
+    st.subheader("Tabel Perbandingan 3 Skenario")
+    st.dataframe(
+        df_perbandingan.style.format(
+            {
+                "Hit Rate@3 (%)": "{:.2f}%",
+                "Precision@3": "{:.4f}",
+                "NDCG@3": "{:.4f}",
+            }
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+    st.info(
+        "**Ringkasan Temuan:** Skenario 3 (*Dynamic-Weight Hybrid*) memperoleh **NDCG@3 tertinggi (0,4406)** "
+        "dibandingkan CBF (0,4333) dan UBCF (0,4253), menunjukkan kualitas urutan peringkat yang paling baik. "
+        "Pada skema *Leave-One-Out* (1 item relevan per pengguna uji), batas maksimum teoritis Precision@3 adalah 1/3 (0,3333)."
+    )
 
-    with col_chart:
-        st.subheader("Grafik Perbandingan Precision@3 dan NDCG@3")
-        fig, ax = plt.subplots(figsize=(6.8, 4.0), dpi=150)
-        x = np.arange(len(df_perbandingan))
-        width = 0.34
-        b1 = ax.bar(x - width / 2, df_perbandingan["Precision@3"], width, label="Precision@3", color="#1E40AF")
-        b2 = ax.bar(x + width / 2, df_perbandingan["NDCG@3"], width, label="NDCG@3", color="#60A5FA")
-        ax.bar_label(b1, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
-        ax.bar_label(b2, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
-        ax.set_xticks(x)
-        ax.set_xticklabels(["Skenario 1\n(CBF)", "Skenario 2\n(UBCF)", "Skenario 3\n(Dynamic-Weight Hybrid)"])
-        ax.set_ylabel("Nilai Metrik", fontsize=9.5, color="#334155")
-        ax.set_ylim(0, max(df_perbandingan["NDCG@3"].max(), 0.5) * 1.22)
-        ax.legend(frameon=True, facecolor="#FFFFFF", edgecolor="#E2E8F0")
-        style_axis(ax)
-        fig.tight_layout()
-        st.pyplot(fig)
-        plt.close(fig)
+    st.subheader("Grafik Perbandingan Precision@3 dan NDCG@3")
+    fig, ax = plt.subplots(figsize=(8.2, 4.0), dpi=150)
+    x = np.arange(len(df_perbandingan))
+    width = 0.34
+    b1 = ax.bar(x - width / 2, df_perbandingan["Precision@3"], width, label="Precision@3", color="#1E40AF")
+    b2 = ax.bar(x + width / 2, df_perbandingan["NDCG@3"], width, label="NDCG@3", color="#60A5FA")
+    ax.bar_label(b1, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
+    ax.bar_label(b2, fmt="%.4f", padding=4, fontsize=9, fontweight="bold", color="#0F172A")
+    ax.set_xticks(x)
+    ax.set_xticklabels(["Skenario 1\n(CBF)", "Skenario 2\n(UBCF)", "Skenario 3\n(Dynamic-Weight Hybrid)"])
+    ax.set_ylabel("Nilai Metrik", fontsize=9.5, color="#334155")
+    ax.set_ylim(0, max(df_perbandingan["NDCG@3"].max(), 0.5) * 1.22)
+    ax.legend(frameon=True, facecolor="#FFFFFF", edgecolor="#E2E8F0")
+    style_axis(ax)
+    fig.tight_layout()
+    st.pyplot(fig)
+    plt.close(fig)
 
     st.subheader("Rincian Hasil Evaluasi per Pengguna Uji")
     pilih_sken = st.selectbox(
